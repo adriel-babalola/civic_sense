@@ -12,6 +12,7 @@
     "test:router": "node test/testLlmRouter.js",
     "verify:feeds": "node scripts/verify-feeds.js",
     "setup:telegram": "node scripts/setup-telegram.js",
+    "setup:whatsapp": "node scripts/setup-whatsapp-profile.js",
     "admin:seed": "node scripts/create-admin.js"
   },
   "dependencies": {

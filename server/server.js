@@ -313,7 +313,9 @@ app.post("/webhook/meta", async (req, res) => {
     nextRecent.push({ role: "assistant", text: String(route.reply || "").slice(0, 240) });
     promptStates.set(message.from, { lastIntent: route.intent, recent: nextRecent });
     let reply = route.reply;
-    if (route.intent === "chat" && isFirst && !/\b(civicsense|hello|hi|hey|welcome)\b/i.test(reply)) {
+    if (isFirst) {
+      reply = `Welcome to *CivicSense*! Save this contact as "CivicSense" to quickly fact-check Nigerian political claims and election dates anytime.\n\n${reply}`;
+    } else if (route.intent === "chat" && !/\b(civicsense|hello|hi|hey|welcome)\b/i.test(reply)) {
       reply = `Welcome to CivicSense. ${reply}`;
     }
     await persistFactCheck({ claim: message.text || "", verdict: reply, response: reply, route, channel: "whatsapp", hashedFrom: message.from });
@@ -349,7 +351,10 @@ app.post("/webhook/meta", async (req, res) => {
     } catch (err) {
       console.error("Meta webhook async error:", err);
       try {
-        await sendMetaTextMessage(message.from, "I couldn't verify that right now. Please send the claim again with key details.");
+        await sendMetaTextMessage(
+          message.from,
+          "I couldn't verify that right now. Please send the claim again with key details.\n\n— CivicSense (civicsense.fyi)"
+        );
       } catch (sendErr) {
         console.error("Failed to send error reply:", sendErr.message);
       }

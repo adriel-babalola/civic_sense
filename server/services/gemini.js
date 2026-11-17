@@ -260,10 +260,14 @@ function buildFormatted(data) {
     .slice(0, 5)
     .join("\n");
   return (
+    `*CIVICSENSE FACT-CHECK*\n` +
+    `━━━━━━━━━━━━━━━━━━━━\n` +
     `*VERDICT: ${data.verdict}*\n` +
-    `*Confidence: ${data.confidence}%*\n` +
-    `*What we found:*\n${data.whatWeFound}\n` +
-    `*Source:*\n${sourcesText || data.source || "No specific source on file"}`
+    `*Confidence: ${data.confidence}%*\n\n` +
+    `*What we found:*\n${data.whatWeFound}\n\n` +
+    `*Source:*\n${sourcesText || data.source || "No specific source on file"}\n\n` +
+    `—\n` +
+    `Verified by CivicSense · civicsense.fyi`
   );
 }
 
