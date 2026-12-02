@@ -1,6 +1,9 @@
+import https from "https";
 import axios from "axios";
+import { stripUrlsForSearch } from "./messageFormatter.js";
 
 const TAVILY_URL = "https://api.tavily.com/search";
+const keepAliveAgent = new https.Agent({ keepAlive: true, maxSockets: 20 });
 
 const DOMAINS = [
   "premiumtimesng.com",
@@ -24,8 +27,8 @@ const DOMAINS = [
 export async function searchClaim(claim, extraQuery = "") {
   if (!process.env.TAVILY_API_KEY) return "";
   try {
-    const base = String(claim || "").trim();
-    let query = String(extraQuery || base).trim();
+    const base = stripUrlsForSearch(claim);
+    let query = stripUrlsForSearch(extraQuery || base);
     if (!query) query = base;
     // status questions benefit from recency cues; don't over-constrain
     if (/\b(dead|alive|death|died|resign|arrest|appoint|elected|sack)\b/i.test(base) && !/\b(2026|2025|latest|today|recent)\b/i.test(query)) {
@@ -36,13 +39,13 @@ export async function searchClaim(claim, extraQuery = "") {
       TAVILY_URL,
       {
         api_key: process.env.TAVILY_API_KEY,
-        query,
+        query: query.slice(0, 280),
         search_depth: "basic",
         include_answer: true,
-        max_results: 8,
+        max_results: 5,
         include_domains: DOMAINS,
       },
-      { timeout: 9000 }
+      { timeout: 5000, httpsAgent: keepAliveAgent }
     );
 
     const data = response.data;
@@ -53,11 +56,11 @@ export async function searchClaim(claim, extraQuery = "") {
 
     let output = "";
     if (data.answer) {
-      output += `Summary: ${data.answer}\n\n`;
+      output += `Summary: ${String(data.answer).slice(0, 400)}\n\n`;
     }
 
     output += results
-      .map((r, i) => `[${i + 1}] ${r.title}\n${r.content}\nURL: ${r.url}`)
+      .map((r, i) => `[${i + 1}] ${r.title}\n${String(r.content || "").slice(0, 360)}\nURL: ${r.url}`)
       .join("\n\n");
 
     return output;

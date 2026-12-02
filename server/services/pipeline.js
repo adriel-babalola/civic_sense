@@ -4,7 +4,9 @@ import {
   searchKnowledgeBase,
   extractClaimFromImage,
   buildVerdict,
+  getCachedVerdict,
 } from "./gemini.js";
+import { stripUrlsForSearch } from "./messageFormatter.js";
 
 const DEADLINE_MS = Number(process.env.PIPELINE_DEADLINE_MS) || 25000;
 
@@ -129,19 +131,40 @@ export async function runFactCheck({ claim, imageDataUrl, caption, searchQuery =
     throw new Error("No claim provided — send a text claim or an image.");
   }
 
-  const deadline = started + DEADLINE_MS;
+  // Fast cache hit BEFORE running live web search or database queries
+  const cached = getCachedVerdict(activeClaim);
+  if (cached) {
+    return {
+      claim: claim || extractedClaim,
+      extractedClaim,
+      searchQuery: cleanQuery,
+      verdict: cached.formatted,
+      structured: {
+        verdict: cached.verdict,
+        confidence: cached.confidence,
+        whatWeFound: cached.whatWeFound,
+        source: cached.source,
+        sources: cached.sources,
+      },
+      latencyMs: Date.now() - started,
+      cached: true,
+    };
+  }
+
+  const searchTarget = stripUrlsForSearch(cleanQuery || activeClaim) || activeClaim;
+  const cleanClaimText = stripUrlsForSearch(activeClaim) || activeClaim;
 
   const [kbMatches, rawArticles, tavilyText] = await Promise.allSettled([
-    Promise.resolve(searchKnowledgeBase(cleanQuery || activeClaim)),
-    searchArticlesFromIndex(cleanQuery || activeClaim, 12),
-    searchClaim(activeClaim, cleanQuery),
+    Promise.resolve(searchKnowledgeBase(searchTarget)),
+    searchArticlesFromIndex(searchTarget, 10),
+    searchClaim(cleanClaimText, searchTarget),
   ]);
 
   // Apply relevance filtering — this is THE key fix.
   // Raw articles from the index/DB match on ANY keyword (including names).
   // We filter to only keep articles whose content addresses the specific claim.
   const unfilteredArticles = rawArticles.status === "fulfilled" ? rawArticles.value : [];
-  const articles = filterRelevantArticles(unfilteredArticles, activeClaim, 6);
+  const articles = filterRelevantArticles(unfilteredArticles, cleanClaimText, 5);
 
   const ctx = {
     kbMatches: kbMatches.status === "fulfilled" ? kbMatches.value : [],

@@ -1,8 +1,15 @@
+import https from "https";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { cache } from "./cache.js";
+import {
+  formatWhatsAppVerdict,
+  stripUrlsForSearch,
+  cleanUrl,
+  formatOutletName,
+} from "./messageFormatter.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const KB_PATH = path.join(__dirname, "..", "data", "civic_kb.json");
@@ -13,13 +20,20 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEEPSEEK_MODEL = (process.env.LLM_MODEL_DEEPSEEK || process.env.ROUTER_MODEL_DEEPSEEK || "deepseek-chat").trim();
 const OPENROUTER_MODEL = (process.env.LLM_MODEL || process.env.ROUTER_MODEL || "deepseek/deepseek-chat-v3-0324").trim();
 const LLM_TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS) || 12000;
+const keepAliveAgent = new https.Agent({ keepAlive: true, maxSockets: 25 });
 
 function normalizeClaim(claim) {
-  return String(claim || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim();
+  return stripUrlsForSearch(claim).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function getCachedVerdict(claim) {
+  const key = normalizeClaim(claim);
+  if (!key) return null;
+  return cache.get(`fc:${key}`);
 }
 
 function getCached(claim) {
-  return cache.get(`fc:${normalizeClaim(claim)}`);
+  return getCachedVerdict(claim);
 }
 
 function setCache(claim, verdict) {
@@ -159,6 +173,7 @@ async function callModel(messages, maxTokens = 600, options = {}) {
       messages: normalized,
       temperature: 0.1,
       max_tokens: maxTokens,
+      ...(!hasImage && p.name === "openrouter" ? { reasoning: { effort: "none", exclude: true } } : {}),
       ...options,
     };
 
@@ -174,6 +189,7 @@ async function callModel(messages, maxTokens = 600, options = {}) {
             "X-Title": "CivicSense",
           },
           timeout: LLM_TIMEOUT_MS,
+          httpsAgent: keepAliveAgent,
         }
       );
       const text = response.data?.choices?.[0]?.message?.content || "";
@@ -254,21 +270,7 @@ function normalizeVerdict(v) {
 }
 
 function buildFormatted(data) {
-  const sourcesText = (data.sources || [])
-    .map((s) => s.url || s.site)
-    .filter(Boolean)
-    .slice(0, 5)
-    .join("\n");
-  return (
-    `*CIVICSENSE FACT-CHECK*\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `*VERDICT: ${data.verdict}*\n` +
-    `*Confidence: ${data.confidence}%*\n\n` +
-    `*What we found:*\n${data.whatWeFound}\n\n` +
-    `*Source:*\n${sourcesText || data.source || "No specific source on file"}\n\n` +
-    `—\n` +
-    `Verified by CivicSense · civicsense.fyi`
-  );
+  return formatWhatsAppVerdict(data);
 }
 
 /**
@@ -429,7 +431,7 @@ export async function buildVerdict(claim, ctx = {}) {
     `   - "MISLEADING": Contains partial truth but distorts facts, takes quotes out of context, or misrepresents reality.\n` +
     `   - "UNVERIFIED": An active, emerging rumor where verifiable facts are still absent or genuinely contested.\n` +
     `6. CONFIDENCE: 85-99% for established facts or clear hoaxes; 65-84% for single-source or contested issues; below 65% for emerging unconfirmed rumors.\n` +
-    `7. SOURCES: Cite real URLs only from the provided evidence. If no specific URLs apply, cite authoritative sources (e.g. "State House, Premium Times, Punch").\n\n` +
+    `7. SOURCES: Cite real URLs ONLY from the provided evidence when they directly confirm, refute, or report on the exact claim. If the verdict is UNVERIFIED and none of the retrieved articles actually mention or address the specific claim, return an empty "sources": [] array — NEVER attach tangential articles that merely share a politician's name or an unrelated keyword.\n\n` +
     `User claim / question: "${claim}"\n\n` +
     `--- KNOWLEDGE BASE ---\n${kbContext}\n\n` +
     `--- EVIDENCE ---\n${evidence}\n\n` +
@@ -444,7 +446,7 @@ export async function buildVerdict(claim, ctx = {}) {
 
   let raw = "";
   try {
-    raw = await withTimeout(callModel(prompt, 600));
+    raw = await withTimeout(callModel(prompt, 420));
   } catch (err) {
     console.error(`[FactCheck] LLM call failed: ${err.message}`);
   }
@@ -456,24 +458,41 @@ export async function buildVerdict(claim, ctx = {}) {
     return fallback;
   }
 
+  const normalizedVerdict = normalizeVerdict(parsed.verdict);
+  const whatWeFound = String(parsed.whatWeFound).trim();
+  const saysNoRelevantEvidence =
+    normalizedVerdict === "UNVERIFIED" &&
+    /\b(no (verifiable |credible |matching )?(evidence|record|report|confirmation)|sources? (reviewed )?do not (directly )?(address|confirm|mention)|no such (statement|claim|promise))\b/i.test(
+      whatWeFound
+    );
+
+  const rawSources = Array.isArray(parsed.sources) ? parsed.sources : [];
+  const filteredSources = rawSources
+    .filter((s) => s && s.url)
+    .map((s) => {
+      const cleaned = cleanUrl(s.url);
+      return {
+        title: String(s.title || "").slice(0, 200),
+        url: cleaned,
+        site: formatOutletName(s.site || cleaned),
+      };
+    })
+    .filter((s) => s.url.startsWith("http"))
+    .filter((s) => {
+      if (!saysNoRelevantEvidence) return true;
+      // Keep only dedicated fact-check desk articles when the claim itself has no evidence
+      return /\b(dubawa|factcheck|africa check|fact-check)\b/i.test(`${s.site} ${s.url} ${s.title}`);
+    })
+    .slice(0, 3);
+
   const data = {
-    verdict: normalizeVerdict(parsed.verdict),
+    verdict: normalizedVerdict,
     confidence: Math.min(100, Math.max(0, parseInt(parsed.confidence, 10) || 50)),
-    whatWeFound: String(parsed.whatWeFound).trim(),
-    source: String(parsed.source || "Multiple Nigerian news sources").trim(),
-    sources: Array.isArray(parsed.sources)
-      ? parsed.sources
-          .filter((s) => s && (s.url || s.title))
-          .map((s) => ({
-            title: String(s.title || "").slice(0, 200),
-            url: String(s.url || ""),
-            site: String(s.site || new URL(s.url || "https://example.com").hostname.replace("www.", "")),
-          }))
-          .filter((s) => s.url.startsWith("http"))
-          .slice(0, 6)
-      : [],
+    whatWeFound,
+    source: String(parsed.source || "").trim(),
+    sources: filteredSources,
   };
-  if (data.sources.length === 0 && kbMatches.length > 0) {
+  if (data.sources.length === 0 && kbMatches.length > 0 && normalizedVerdict !== "UNVERIFIED") {
     data.source = kbMatches[0].source;
   }
   data.formatted = buildFormatted(data);

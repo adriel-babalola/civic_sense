@@ -1,10 +1,12 @@
 import crypto from "crypto";
+import https from "https";
 import axios from "axios";
 import { validateImageBuffer, bufferToDataUrl } from "./image.js";
 
 const GRAPH_URL = "https://graph.facebook.com/v21.0";
 const META_TIMEOUT_MS = Number(process.env.META_TIMEOUT_MS) || 15000;
 const MAX_BYTES = (Number(process.env.META_MEDIA_MAX_MB) || 5) * 1024 * 1024;
+const keepAliveAgent = new https.Agent({ keepAlive: true, maxSockets: 25 });
 
 export function handleVerification(req) {
   const expected = process.env.META_WEBHOOK_VERIFY_TOKEN;
@@ -54,33 +56,92 @@ export function extractMessage(update) {
   return null;
 }
 
-export async function sendTextMessage(to, body) {
+export function buildTextPayload(to, body, { replyToMessageId } = {}) {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "text",
+    text: { body, preview_url: false },
+    ...(replyToMessageId ? { context: { message_id: replyToMessageId } } : {}),
+  };
+}
+
+export function buildReadAndTypingPayload(messageId, { includeTyping = true } = {}) {
+  return {
+    messaging_product: "whatsapp",
+    status: "read",
+    message_id: messageId,
+    ...(includeTyping ? { typing_indicator: { type: "text" } } : {}),
+  };
+}
+
+/**
+ * Non-blocking read receipt + native WhatsApp typing bubble.
+ * Gives the user instant visual feedback (<150ms) while the pipeline works.
+ */
+export async function markReadAndTyping(messageId) {
+  const token = process.env.META_WHATSAPP_TOKEN;
+  const phoneNumberId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
+  if (!messageId || !token || !phoneNumberId) return null;
+
+  const url = `${GRAPH_URL}/${phoneNumberId}/messages`;
+  const config = {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    timeout: 4000,
+    httpsAgent: keepAliveAgent,
+  };
+
+  try {
+    const res = await axios.post(url, buildReadAndTypingPayload(messageId, { includeTyping: true }), config);
+    return res.data;
+  } catch (err) {
+    // Fallback to plain read receipt if typing_indicator is unsupported on a tier
+    if (err.response?.status === 400) {
+      try {
+        const fallbackRes = await axios.post(url, buildReadAndTypingPayload(messageId, { includeTyping: false }), config);
+        return fallbackRes.data;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+export async function sendTextMessage(to, body, options = {}) {
   const token = process.env.META_WHATSAPP_TOKEN;
   const phoneNumberId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
   if (!token) throw new Error("META_WHATSAPP_TOKEN is not set");
   if (!phoneNumberId) throw new Error("META_WHATSAPP_PHONE_NUMBER_ID is not set");
 
+  const { replyToMessageId } = options;
+  const url = `${GRAPH_URL}/${phoneNumberId}/messages`;
+  const config = {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    timeout: META_TIMEOUT_MS,
+    httpsAgent: keepAliveAgent,
+  };
+
   // Log outgoing message for debugging
   console.log(`[Meta] Sending to=${to} body="${body ? body.substring(0, 100) : "EMPTY"}${body && body.length > 100 ? "..." : ""}"`);
 
   try {
-    const response = await axios.post(
-      `${GRAPH_URL}/${phoneNumberId}/messages`,
-      {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to,
-        type: "text",
-        text: { body, preview_url: false },
-      },
-      {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        timeout: META_TIMEOUT_MS,
-      }
-    );
+    const response = await axios.post(url, buildTextPayload(to, body, { replyToMessageId }), config);
     console.log(`[Meta] Send OK to=${to}`);
     return response.data;
   } catch (err) {
+    // If Meta rejects the quote context (e.g. deleted/expired message_id), retry once without context
+    if (replyToMessageId && err.response?.status === 400) {
+      try {
+        const retryResponse = await axios.post(url, buildTextPayload(to, body), config);
+        console.log(`[Meta] Send OK (without quote context) to=${to}`);
+        return retryResponse.data;
+      } catch (retryErr) {
+        err = retryErr;
+      }
+    }
+
     // Capture Meta's full error response for debugging
     const metaError = err.response?.data || {};
     const status = err.response?.status || "no-response";
@@ -102,6 +163,7 @@ export async function downloadMedia(mediaId) {
   const media = await axios.get(`${GRAPH_URL}/${mediaId}`, {
     headers: { Authorization: `Bearer ${token}` },
     timeout: META_TIMEOUT_MS,
+    httpsAgent: keepAliveAgent,
   });
   const url = media.data?.url;
   if (!url) throw new Error("Meta media response has no download URL");
@@ -110,6 +172,7 @@ export async function downloadMedia(mediaId) {
     headers: { Authorization: `Bearer ${token}` },
     timeout: META_TIMEOUT_MS,
     maxContentLength: MAX_BYTES,
+    httpsAgent: keepAliveAgent,
   });
   const buffer = Buffer.from(response.data);
   const mime = validateImageBuffer(buffer);

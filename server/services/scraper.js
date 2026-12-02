@@ -158,8 +158,19 @@ function memorySearch(claim, limit = 8) {
     .map(({ score, ...rest }) => rest);
 }
 
+async function dbSearchWithDeadline(claim, limit, timeoutMs = 1500) {
+  if (!isDbConnected()) return [];
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve([]), timeoutMs);
+  });
+  return Promise.race([dbSearchArticles(claim, limit), deadline]).finally(() =>
+    clearTimeout(timer)
+  );
+}
+
 export async function searchArticlesFromIndex(claim, limit = 8) {
-  const dbResults = await dbSearchArticles(claim, limit);
+  const dbResults = await dbSearchWithDeadline(claim, limit);
   const memResults = memorySearch(claim, limit);
   const seen = new Set();
   const merged = [];

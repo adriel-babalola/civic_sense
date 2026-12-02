@@ -4,7 +4,15 @@ import {
   extractMessage,
   handleVerification,
   verifySignature,
+  buildTextPayload,
+  buildReadAndTypingPayload,
 } from "../services/metaWhatsapp.js";
+import {
+  cleanUrl,
+  formatOutletName,
+  stripUrlsForSearch,
+  formatWhatsAppVerdict,
+} from "../services/messageFormatter.js";
 
 process.env.META_WEBHOOK_VERIFY_TOKEN = "test-verify-token";
 process.env.META_APP_SECRET = "test-app-secret";
@@ -47,4 +55,77 @@ assert.deepEqual(extractMessage(JSON.parse(payload)), {
   messageId: "wamid.test",
 });
 
-console.log("Meta WhatsApp adapter tests passed.");
+// Read receipt + native typing indicator payload
+assert.deepEqual(buildReadAndTypingPayload("wamid.test"), {
+  messaging_product: "whatsapp",
+  status: "read",
+  message_id: "wamid.test",
+  typing_indicator: { type: "text" },
+});
+assert.deepEqual(buildReadAndTypingPayload("wamid.test", { includeTyping: false }), {
+  messaging_product: "whatsapp",
+  status: "read",
+  message_id: "wamid.test",
+});
+
+// Outgoing quoted reply payload
+assert.deepEqual(buildTextPayload("2348000000000", "Hello", { replyToMessageId: "wamid.test" }), {
+  messaging_product: "whatsapp",
+  recipient_type: "individual",
+  to: "2348000000000",
+  type: "text",
+  text: { body: "Hello", preview_url: false },
+  context: { message_id: "wamid.test" },
+});
+
+// URL cleanup & outlet naming
+assert.equal(
+  cleanUrl("https://x.com/papichulo4224/status/2084976241287786612?a=fo5nb0OozeEYsamxP9I&s=19"),
+  "https://x.com/papichulo4224/status/2084976241287786612"
+);
+assert.equal(
+  cleanUrl("https://www.premiumtimesng.com/news/top-news/fuel-subsidy/?utm_source=whatsapp&fbclid=123"),
+  "https://www.premiumtimesng.com/news/top-news/fuel-subsidy"
+);
+assert.equal(formatOutletName("https://www.thecable.ng/some-story"), "TheCable");
+assert.equal(formatOutletName("https://businessday.ng/news/article"), "BusinessDay");
+
+// Strip URL noise for search while keeping claim text
+assert.equal(
+  stripUrlsForSearch(
+    "- Peter Obi, NDC Presidential Candidate. https://x.com/papichulo4224/status/2084976?s=19 Fact check this for me."
+  ),
+  "- Peter Obi, NDC Presidential Candidate. Fact check this for me."
+);
+// Extract slug when user sends ONLY a bare article URL
+assert.equal(
+  stripUrlsForSearch("https://www.thecable.ng/tinubu-signs-new-minimum-wage-bill/"),
+  "tinubu signs new minimum wage bill"
+);
+
+// Standardized WhatsApp verdict formatting (clean, zero emojis, no heavy bars)
+const formattedVerified = formatWhatsAppVerdict({
+  verdict: "VERIFIED",
+  confidence: 95,
+  whatWeFound: "Yes, President Bola Tinubu announced the removal of the petrol subsidy on May 29, 2023.",
+  sources: [
+    { url: "https://www.premiumtimesng.com/news/fuel-subsidy/?utm_source=tw", site: "premiumtimesng.com" },
+    { url: "https://www.thecable.ng/tinubu-fuel-subsidy", site: "thecable.ng" },
+  ],
+});
+assert.ok(formattedVerified.includes("*CIVICSENSE FACT-CHECK*"));
+assert.ok(formattedVerified.includes("*VERDICT: VERIFIED* · 95% confidence"));
+assert.ok(!formattedVerified.includes("━"));
+assert.ok(formattedVerified.includes("• Premium Times — https://www.premiumtimesng.com/news/fuel-subsidy"));
+assert.ok(formattedVerified.includes("_CivicSense · civicsense.fyi_"));
+
+const formattedUnverified = formatWhatsAppVerdict({
+  verdict: "UNVERIFIED",
+  confidence: 65,
+  whatWeFound: "No verifiable record shows this statement was made.",
+  source: "Multiple Nigerian news sources",
+  sources: [],
+});
+assert.ok(formattedUnverified.includes("Checked across Premium Times, Punch, TheCable, Channels TV & Dubawa"));
+
+console.log("Meta WhatsApp adapter & formatter tests passed.");

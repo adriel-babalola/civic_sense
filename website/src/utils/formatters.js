@@ -15,11 +15,11 @@ export function parseVerdict(text) {
   const verdict = (match?.[1] || "UNVERIFIED").toUpperCase();
 
   const evidence = String(text)
-    .match(/\*?What we found:?\*?\s*([\s\S]*?)(?:\*?Source|\*?Evidence|$)/i)?.[1]
+    .match(/\*?What we found:?\*?\s*([\s\S]*?)(?:\*?Sources?:?|\*?Evidence|$)/i)?.[1]
     ?.trim();
 
   const source = String(text)
-    .match(/\*?Source:?\*?\s*([\s\S]+)/i)?.[1]
+    .match(/\*?Sources?:?\*?\s*([\s\S]*?)(?:\n+\s*(?:—|_CivicSense|Verified by CivicSense)|$)/i)?.[1]
     ?.trim();
 
   return {

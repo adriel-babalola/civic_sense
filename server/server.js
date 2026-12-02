@@ -38,6 +38,7 @@ import {
   verifySignature,
   extractMessage as extractMetaMessage,
   sendTextMessage as sendMetaTextMessage,
+  markReadAndTyping,
   downloadMedia as downloadMetaMedia,
 } from "./services/metaWhatsapp.js";
 import { routeMessage } from "./services/messageRouter.js";
@@ -62,6 +63,23 @@ app.use(express.json({
 // Track users who have sent their first message
 const firstMessageUsers = new Set();
 const promptStates = new Map();
+const seenWhatsappMessages = new Map();
+const WHATSAPP_DEDUP_TTL_MS = 5 * 60 * 1000;
+
+function isDuplicateWhatsappMessage(messageId) {
+  if (!messageId) return false;
+  const now = Date.now();
+  const prev = seenWhatsappMessages.get(messageId);
+  if (prev && now - prev < WHATSAPP_DEDUP_TTL_MS) return true;
+  seenWhatsappMessages.set(messageId, now);
+  if (seenWhatsappMessages.size > 2000) {
+    for (const [id, ts] of seenWhatsappMessages) {
+      if (now - ts >= WHATSAPP_DEDUP_TTL_MS) seenWhatsappMessages.delete(id);
+      if (seenWhatsappMessages.size <= 1500) break;
+    }
+  }
+  return false;
+}
 
 const MEDIA_MAX_MB = Number(process.env.MEDIA_MAX_MB) || 5;
 const upload = multer({
@@ -289,7 +307,7 @@ app.get("/webhook/meta", (req, res) => {
   res.type("text/plain").send(challenge);
 });
 
-app.post("/webhook/meta", async (req, res) => {
+app.post("/webhook/meta", (req, res) => {
   try {
     verifySignature(req);
   } catch (err) {
@@ -299,46 +317,71 @@ app.post("/webhook/meta", async (req, res) => {
 
   const message = extractMetaMessage(req.body);
   if (!message) return res.send("ok");
+  if (isDuplicateWhatsappMessage(message.messageId)) {
+    return res.send("ok");
+  }
 
   console.log(`[Meta] Incoming from ${message.from}: "${message.text || ""}" image=${message.imageId ? "yes" : "no"}`);
   res.send("ok");
 
-  const isFirst = !firstMessageUsers.has(message.from);
-  firstMessageUsers.add(message.from);
-  const state = promptStates.get(message.from) || { lastIntent: null, recent: [] };
-  const recent = Array.isArray(state.recent) ? state.recent.slice(-4) : [];
-  const route = await routeMessage(message.text, { hasImage: Boolean(message.imageId), context: { lastIntent: state.lastIntent, recent } });
-  const nextRecent = [...recent, { role: "user", text: String(message.text || "").slice(0, 240) }].slice(-6);
-  if (route.intent !== "fact-check") {
-    nextRecent.push({ role: "assistant", text: String(route.reply || "").slice(0, 240) });
-    promptStates.set(message.from, { lastIntent: route.intent, recent: nextRecent });
-    let reply = route.reply;
-    if (isFirst) {
-      reply = `Welcome to *CivicSense*! Save this contact as "CivicSense" to quickly fact-check Nigerian political claims and election dates anytime.\n\n${reply}`;
-    } else if (route.intent === "chat" && !/\b(civicsense|hello|hi|hey|welcome)\b/i.test(reply)) {
-      reply = `Welcome to CivicSense. ${reply}`;
-    }
-    await persistFactCheck({ claim: message.text || "", verdict: reply, response: reply, route, channel: "whatsapp", hashedFrom: message.from });
-    return sendMetaTextMessage(message.from, reply).catch((err) => {
-      console.error("Meta reply error:", err.message);
-    });
+  // Immediately show read receipt + native WhatsApp typing bubble
+  if (message.messageId) {
+    void markReadAndTyping(message.messageId);
   }
-  promptStates.set(message.from, { lastIntent: "fact_checking", recent: nextRecent });
 
   setImmediate(async () => {
+    const startedAt = Date.now();
     try {
-      let imageDataUrl = null;
-      if (message.imageId) {
-        const media = await downloadMetaMedia(message.imageId);
-        if (media) imageDataUrl = media.dataUrl;
+      const isFirst = !firstMessageUsers.has(message.from);
+      firstMessageUsers.add(message.from);
+      const state = promptStates.get(message.from) || { lastIntent: null, recent: [] };
+      const recent = Array.isArray(state.recent) ? state.recent.slice(-4) : [];
+
+      // Start media download and message routing concurrently when an image is attached
+      const mediaPromise = message.imageId ? downloadMetaMedia(message.imageId) : Promise.resolve(null);
+      const route = await routeMessage(message.text, {
+        hasImage: Boolean(message.imageId),
+        context: { lastIntent: state.lastIntent, recent },
+      });
+
+      const nextRecent = [...recent, { role: "user", text: String(message.text || "").slice(0, 240) }].slice(-6);
+      if (route.intent !== "fact-check") {
+        nextRecent.push({ role: "assistant", text: String(route.reply || "").slice(0, 240) });
+        promptStates.set(message.from, { lastIntent: route.intent, recent: nextRecent });
+        let reply = route.reply;
+        if (route.intent === "chat" && isFirst && !/\b(civicsense|hello|hi|hey|welcome)\b/i.test(reply)) {
+          reply = `Welcome to CivicSense. ${reply}`;
+        }
+        await sendMetaTextMessage(message.from, reply, { replyToMessageId: message.messageId });
+        console.log(`[Meta] Chat reply sent to ${message.from} in ${Date.now() - startedAt}ms`);
+        void persistFactCheck({
+          claim: message.text || "",
+          verdict: reply,
+          response: reply,
+          route,
+          channel: "whatsapp",
+          hashedFrom: message.from,
+        });
+        return;
       }
+
+      promptStates.set(message.from, { lastIntent: "fact_checking", recent: nextRecent });
+
+      const media = await mediaPromise;
+      const imageDataUrl = media ? media.dataUrl : null;
+
       const result = await runFactCheck({
         claim: message.text,
         imageDataUrl,
         caption: message.caption || message.text,
         searchQuery: route.searchQuery,
       });
-      await persistFactCheck({
+
+      // Deliver WhatsApp reply FIRST so DB persistence never adds user-facing latency
+      await sendMetaTextMessage(message.from, result.verdict, { replyToMessageId: message.messageId });
+      console.log(`[Meta] Fact-check reply sent to ${message.from} in ${Date.now() - startedAt}ms`);
+
+      void persistFactCheck({
         claim: result.claim || message.text,
         verdict: result.verdict,
         response: result.structured?.whatWeFound || result.verdict,
@@ -346,14 +389,13 @@ app.post("/webhook/meta", async (req, res) => {
         channel: "whatsapp",
         hashedFrom: message.from,
       });
-      await sendMetaTextMessage(message.from, result.verdict);
-      console.log(`[Meta] Reply sent to ${message.from}`);
     } catch (err) {
       console.error("Meta webhook async error:", err);
       try {
         await sendMetaTextMessage(
           message.from,
-          "I couldn't verify that right now. Please send the claim again with key details.\n\n— CivicSense (civicsense.fyi)"
+          "I couldn't verify that right now. Please send the claim again with key details.\n\n_CivicSense · civicsense.fyi_",
+          { replyToMessageId: message.messageId }
         );
       } catch (sendErr) {
         console.error("Failed to send error reply:", sendErr.message);
