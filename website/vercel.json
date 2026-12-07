@@ -4,6 +4,17 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
+    {
+      "source": "/politicians/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|Slackbot|LinkedInBot|Pinterest|redditbot|Discordbot|Googlebot|bingbot|Applebot|Embedly|SkypeUriPreview|vkShare|W3C_Validator|Iframely).*"
+        }
+      ],
+      "destination": "/api/og?slug=:slug"
+    },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -136,6 +136,22 @@ const REFERENCES = {
   "Adebayo Adebayo Ebenezer": "https://en.wikipedia.org/wiki/Adebayo_Adebayo",
 };
 
+/**
+ * Sourced career highlights.
+ *
+ * Only the pre-2027 careers that are not in dispute, each carrying the reference
+ * it is drawn from. The profile renders the source beside the item, so a reader
+ * can check it. Anyone without an entry here has an empty Career section, which
+ * is the honest state: this project does not publish a career claim it cannot
+ * cite, and an unsourced office history about a living person is exactly the
+ * kind of detail that gets copied and repeated.
+ */
+const EXPERIENCE = Object.fromEntries(
+  Object.entries(CAREER)
+    .filter(([name]) => Boolean(REFERENCES[name]))
+    .map(([name, text]) => [name, [{ text, source: REFERENCES[name], date: null }]]),
+);
+
 function formatDate(iso) {
   const [year, month, day] = iso.split("-").map(Number);
   const months = [
@@ -211,7 +227,7 @@ function build(ticket) {
       born: null,
       constituency: null,
       education: [],
-      experience: [],
+      experience: EXPERIENCE[name] || [],
       statements: [],
       investigations: [],
       policies: [],

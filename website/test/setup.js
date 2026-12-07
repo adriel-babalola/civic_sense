@@ -4,6 +4,12 @@ import { cleanup } from "@testing-library/react";
 
 afterEach(() => {
   cleanup();
+  // Reset the fetch mock between tests so a one-time resolved value queued in
+  // one test cannot leak into the next, and re-arm the rejecting default.
+  if (globalThis.fetch?.mockReset) {
+    globalThis.fetch.mockReset();
+    globalThis.fetch.mockImplementation(() => Promise.reject(new Error("network disabled in tests")));
+  }
 });
 
 // jsdom implements none of these, and each one is used by a component that

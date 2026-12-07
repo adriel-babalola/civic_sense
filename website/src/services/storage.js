@@ -65,19 +65,34 @@ function findJpegExifSegment(bytes) {
  * This is the strongest available guarantee: what comes back is a pixel
  * buffer plus a re-encoded container, so GPS, timestamps, device serial
  * numbers and thumbnails cannot survive. Cost: the file is re-compressed.
+ *
+ * The long edge is also capped, because these files are stored and shown in the
+ * moderation console. A 12MP phone photo re-encoded at full size is several
+ * megabytes per report; capped at 1600px it is a few hundred kilobytes and still
+ * more than enough to read.
  */
+const MAX_EDGE = 1600;
+
 async function reencode(file) {
   const bitmap = await createImageBitmap(file);
+
+  let { width, height } = bitmap;
+  if (Math.max(width, height) > MAX_EDGE) {
+    const scale = MAX_EDGE / Math.max(width, height);
+    width = Math.round(width * scale);
+    height = Math.round(height * scale);
+  }
+
   const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
+  canvas.width = width;
+  canvas.height = height;
 
   const context = canvas.getContext("2d");
-  context.drawImage(bitmap, 0, 0);
+  context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close?.();
 
   const type = file.type === "image/png" ? "image/png" : "image/jpeg";
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.82));
 
   if (!blob) throw new Error("Could not process that image.");
   return new File([blob], file.name, { type, lastModified: file.lastModified });

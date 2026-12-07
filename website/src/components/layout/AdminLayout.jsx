@@ -40,7 +40,17 @@ export function AdminLayout() {
     const loadStats = async () => {
       try {
         const data = await fetchAdminStats();
-        if (mounted) setStats(data);
+        // The sidebar badges read flat keys, but the API nests counts. Normalise
+        // here so a badge reflects the real queue instead of only the fallback.
+        const normalised = data
+          ? {
+              ...data,
+              pendingReports: data.pendingReports ?? data.reports?.pending ?? 0,
+              pendingSuggestions: data.pendingSuggestions ?? data.suggestions?.pending ?? 0,
+              pendingFeedback: data.pendingFeedback ?? data.feedback?.new ?? 0,
+            }
+          : data;
+        if (mounted) setStats(normalised);
       } catch (err) {
         console.error("[AdminLayout] Stats fetch error:", err);
       }

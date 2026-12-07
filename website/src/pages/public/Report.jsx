@@ -5,7 +5,6 @@ import { Container, PageHeader, Section } from "../../components/shared/Layout";
 import { Button } from "../../components/shared/Button";
 import { ReportForm } from "../../components/reports/ReportForm";
 import { TRUST_POINTS } from "../../data/content";
-import { SampleBanner } from "../../components/shared/SampleBanner";
 import { relativeTime } from "../../utils/formatters";
 
 /**
@@ -72,22 +71,16 @@ export function Report() {
 function Confirmation({ receipt, onAnother }) {
   return (
     <div className="cs-enter mt-8 space-y-5">
-      <SampleBanner>
-        No report server is connected to this deployment. Your report was saved in this browser
-        only. Nothing was transmitted, and no moderator has received it.
-      </SampleBanner>
-
       <div className="cs-card border-verified/25 p-5">
         <div className="flex items-start gap-3">
           <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-verified" aria-hidden="true" />
           <div>
-            <p className="text-heading text-fg">Report saved on this device</p>
+            <p className="text-heading text-fg">Report received</p>
             <p className="mt-1.5 text-sm leading-relaxed text-fg-secondary">
-              Your report is stored in this browser and has not been sent anywhere. Once a report
-              server is connected, submissions are written to the moderation queue, a moderator
-              reads each one against independent reporting, and only corroborated reports reach
-              the public map. That copy, your description and the state and LGA, never anything
-              about you.
+              Your report is in the moderation queue, tagged <strong className="text-fg">unverified</strong>.
+              A moderator reads it against independent reporting. Only a report that is corroborated is
+              approved and published to the incident map under its state. Nothing about you was sent:
+              your description, the state and LGA, and any evidence you attached.
             </p>
           </div>
         </div>
@@ -101,18 +94,18 @@ function Confirmation({ receipt, onAnother }) {
           {receipt?._id || receipt?.id || "submitted"}
         </p>
         <p className="cs-hint mt-1.5">
-          Saved {relativeTime(receipt?.timestamp || Date.now())} to this browser only. Clearing
-          site data deletes it, so copy this reference somewhere safe if you want to keep it.
+          Filed {relativeTime(receipt?.timestamp || Date.now())}. Keep this reference if you want to
+          follow up.
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="cs-card p-4">
-          <p className="text-sm font-medium text-fg">What happens when this is live</p>
+          <p className="text-sm font-medium text-fg">What happens next</p>
           <ol className="mt-2 space-y-1.5 text-sm text-fg-muted">
-            <li>1. The report is written to the moderation queue, not stored in your browser.</li>
-            <li>2. A moderator checks it against newsroom reporting.</li>
-            <li>3. If corroborated, it is approved and mapped. If not, it stays private.</li>
+            <li>1. The report sits in the moderation queue, marked unverified.</li>
+            <li>2. A moderator checks it against newsroom reporting and any evidence.</li>
+            <li>3. If corroborated, it is approved and mapped. If not, it is rejected and stays private.</li>
           </ol>
         </div>
         <div className="cs-card p-4">

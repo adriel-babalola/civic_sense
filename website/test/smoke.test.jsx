@@ -271,19 +271,26 @@ describe("public routes", () => {
 
     // The list is the accessible twin of clicking a state polygon.
     await user.click(await screen.findByRole("button", { name: /^Kano/ }));
-    expect(await screen.findByRole("dialog", { name: /news in kano/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /incidents in kano/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /close state panel/i }));
-    expect(screen.queryByRole("dialog", { name: /news in kano/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /incidents in kano/i })).not.toBeInTheDocument();
   });
 
-  it("submits a report with no identity field and confirms it", async () => {
+  it("submits an anonymous report to the moderation queue and confirms it", async () => {
     const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: { _id: "rep-1", status: "pending", timestamp: new Date().toISOString() },
+      }),
+    });
     renderRoute(<Report />);
 
     // The privacy claim is structural: there is no field to type a name into.
-    expect(screen.queryByLabelText(/name/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^email/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: /misconduct/i }));
     await user.type(
@@ -294,23 +301,15 @@ describe("public routes", () => {
     await user.type(screen.getByLabelText(/local government area/i), "Nasarawa Eggon");
     await user.click(screen.getByRole("button", { name: /send report/i }));
 
-    // No request is made; the report is written to this browser. Asserting on
-    // the stored record is asserting the whole behaviour. The wait is for the
-    // deliberate 600ms pending state, not for a network round trip.
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem("civicsense.reports"))).toEqual([
-        expect.objectContaining({
-          type: "misconduct",
-          state: "Nasarawa",
-          lga: "Nasarawa Eggon",
-          storedLocally: true,
-        }),
-      ]),
-    );
+    expect(await screen.findByText(/Report received/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/unverified/i).length).toBeGreaterThan(0);
 
-    expect(await screen.findByText(/Report saved on this device/i)).toBeInTheDocument();
-    // The receipt id now comes from the local store, not a server.
-    expect(screen.getByText(/not been sent anywhere/i)).toBeInTheDocument();
+    const call = globalThis.fetch.mock.calls.find(([url]) => String(url).includes("/api/reports"));
+    expect(call, "the report was not POSTed").toBeTruthy();
+    const form = call[1].body;
+    expect(form.get("type")).toBe("misconduct");
+    expect(form.get("state")).toBe("Nasarawa");
+    expect(form.get("lga")).toBe("Nasarawa Eggon");
   });
 
   it("ignores a politician query parameter, because incidents are not about people", async () => {
@@ -325,29 +324,39 @@ describe("public routes", () => {
     expect(screen.queryByText(/reporting about/i)).not.toBeInTheDocument();
   });
 
-  it("offers no file input on the report form, only an evidence description", () => {
+  it("offers an evidence image upload and a video link", () => {
     renderRoute(<Report />);
 
-    expect(document.querySelector('input[type="file"]')).toBeNull();
-    expect(screen.getByLabelText(/evidence/i)).toBeInTheDocument();
+    // The form now takes evidence: an image and/or a link to a video or post.
+    expect(document.querySelector('input[type="file"]')).not.toBeNull();
+    expect(screen.getByLabelText(/link to a video or post/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/evidence note/i)).toBeInTheDocument();
   });
 
-  it("sends evidence as text rather than an empty object", async () => {
+  it("sends the evidence note and link with the report", async () => {
     const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { _id: "rep-2", status: "pending" } }),
+    });
     renderRoute(<Report />);
 
     await user.click(screen.getByRole("radio", { name: /unrest/i }));
-    await user.type(screen.getByLabelText(/describe it/i), "Protesters blocked the junction.");
+    await user.type(screen.getByLabelText(/describe it/i), "Protesters blocked the junction for hours.");
     await user.selectOptions(screen.getByLabelText(/state/i), "Kano");
     await user.type(screen.getByLabelText(/local government area/i), "Dawakin Kudu");
-    await user.type(screen.getByLabelText(/evidence/i), "Video on the ward group's page.");
+    await user.type(screen.getByLabelText(/evidence note/i), "Video on the ward group's page.");
+    await user.type(screen.getByLabelText(/link to a video or post/i), "https://x.test/v");
     await user.click(screen.getByRole("button", { name: /send report/i }));
 
-    await waitFor(() =>
-      expect(localStorage.getItem("civicsense.reports")).not.toBeNull(),
-    );
-    const [stored] = JSON.parse(localStorage.getItem("civicsense.reports"));
-    expect(stored.evidence).toBe("Video on the ward group's page.");
+    await waitFor(() => {
+      expect(
+        globalThis.fetch.mock.calls.find(([url]) => String(url).includes("/api/reports")),
+      ).toBeTruthy();
+    });
+    const call = globalThis.fetch.mock.calls.find(([url]) => String(url).includes("/api/reports"));
+    expect(call[1].body.get("evidence")).toBe("Video on the ward group's page.");
+    expect(call[1].body.get("evidenceUrl")).toBe("https://x.test/v");
   });
 
   it("refuses to submit a report with missing fields", async () => {
@@ -356,7 +365,10 @@ describe("public routes", () => {
 
     await user.click(screen.getByRole("button", { name: /send report/i }));
 
-    expect(localStorage.getItem("civicsense.reports")).toBeNull();
+    // Nothing was posted, because the required fields are empty.
+    expect(
+      globalThis.fetch.mock.calls.some(([url]) => String(url).includes("/api/reports")),
+    ).toBe(false);
     expect(await screen.findByText(/required information is missing/i)).toBeInTheDocument();
   });
 
@@ -1277,16 +1289,31 @@ describe("election calendar", () => {
 });
 
 describe("global chrome", () => {
-  it("ships the required title and a favicon link", () => {
+  it("ships the required title and the favicon links", () => {
     const html = readFileSync(resolve(ROOT, "index.html"), "utf8");
     expect(html).toContain("<title>");
     expect(html).toContain("CivicSense");
-    expect(html).toMatch(/<link rel="icon" href="\/favicon\.svg"/);
+    expect(html).toMatch(/<link rel="icon" href="\/favicon\.ico"/);
+    expect(html).toMatch(/<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
   });
 
-  it("has a favicon on disk that matches the brand mark", () => {
-    const svg = readFileSync(resolve(ROOT, "public/favicon.svg"), "utf8");
-    expect(svg).toContain("2ecc71");
+  it("ships the brand favicon files on disk", () => {
+    for (const file of ["favicon.ico", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png", "images/opengraph-image.png"]) {
+      const stat = readFileSync(resolve(ROOT, "public", file));
+      expect(stat.length, `${file} is empty`).toBeGreaterThan(0);
+    }
+  });
+
+  it("has Open Graph data for every profile, with an absolute image URL for each photo", () => {
+    const data = JSON.parse(readFileSync(resolve(ROOT, "api", "politician-og.json"), "utf8"));
+    expect(Object.keys(data).length).toBeGreaterThan(30);
+    for (const person of Object.values(data)) {
+      expect(person.name).toBeTruthy();
+      expect(person.office).toBeTruthy();
+      // A photo entry must be a root-relative public path the OG function turns
+      // into an absolute URL, so a crawler can fetch it.
+      if (person.photo) expect(person.photo).toMatch(/^\/images\/politicians\/.+\.jpg$/);
+    }
   });
 
   it("shows no em dash in the rendered copy of the public pages", () => {

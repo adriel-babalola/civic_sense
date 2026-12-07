@@ -457,28 +457,39 @@ app.post("/webhook/telegram", async (req, res) => {
   }
 });
 
-const SEED_INCIDENTS = [
-  { type: "violence", description: "APC primary election clash in Igabi LGA, Kaduna State. Party supporters engaged in a violent fight at the venue, disrupting the primaries.", state: "Kaduna", lga: "Igabi", timestamp: new Date("2026-05-16") },
-  { type: "unrest", description: "Police station attacked and set ablaze in Isan-Ekiti, Oye LGA. One killed hours before the Ekiti governorship election.", state: "Ekiti", lga: "Oye", timestamp: new Date("2026-06-19") },
-  { type: "violence", description: "Political thugs killed three people near Government House in Kano after the deputy governor's swearing-in ceremony.", state: "Kano", lga: "Nasarawa", timestamp: new Date("2026-05-06") },
-  { type: "violence", description: "Boko Haram JAS faction resurgence in Borno State. Deadly attacks in the epicenter of the insurgency signal escalating violence.", state: "Borno", lga: "Maiduguri", timestamp: new Date("2026-01-15") },
-  { type: "unrest", description: "CSO raises alarm over rising pre-election violence in Osun State ahead of the 2027 general elections.", state: "Osun", lga: "Osogbo", timestamp: new Date("2026-06-25") },
-  { type: "misconduct", description: "By-election marred by violence and voter intimidation in Enugu State. Party agent assaulted by thugs at polling unit.", state: "Enugu", lga: "Nsukka", timestamp: new Date("2026-06-20") },
-  { type: "misconduct", description: "Low voter turnout and apathy during Zuru State Constituency by-election in Kebbi State.", state: "Kebbi", lga: "Zuru", timestamp: new Date("2026-06-20") },
-  { type: "misconduct", description: "BVAS malfunction and delayed election materials during Nasarawa Central Senatorial by-election.", state: "Nasarawa", lga: "Nasarawa Eggon", timestamp: new Date("2026-06-20") },
-  { type: "unrest", description: "NDC boycotts Dawakin Kudu/Warawa Federal Constituency by-election in Kano State citing security concerns and attacks on members.", state: "Kano", lga: "Dawakin Kudu", timestamp: new Date("2026-06-20") },
-  { type: "violence", description: "Bandit expansion into Kwara and Kano states. 4654 casualties recorded nationwide in 2025 driven by terrorism, banditry and communal violence.", state: "Kwara", lga: "Ilorin", timestamp: new Date("2026-02-12") },
-];
 
-app.post("/api/reports", async (req, res) => {
-  const { type, description, state, lga, evidence } = req.body;
+app.post("/api/reports", upload.single("image"), async (req, res) => {
+  const { type, description, state, lga, evidence, evidenceUrl } = req.body;
   if (!type || !description || !state || !lga) {
     return res.status(400).json({ success: false, error: "Missing required fields: type, description, state, lga" });
   }
+
+  // Optional evidence. The image arrives as a multipart upload (already capped
+  // by multer) and is stored as a data URL so the admin console can render it
+  // without a separate file service. The URL is a link to a video or post.
+  let evidenceImage = null;
   try {
-    const report = await saveReport({ type, description, state, lga, evidence });
+    if (req.file?.buffer) {
+      const mime = validateImageBuffer(req.file.buffer);
+      evidenceImage = bufferToDataUrl(req.file.buffer, mime);
+    }
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+
+  try {
+    const report = await saveReport({
+      type,
+      description,
+      state,
+      lga,
+      evidence: evidence || "",
+      evidenceUrl: (evidenceUrl || "").slice(0, 500),
+      evidenceImage,
+      status: "pending",
+    });
     if (!report) throw new Error("Failed to save report");
-    res.json({ success: true, data: report });
+    res.status(201).json({ success: true, data: report });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -562,15 +573,18 @@ app.patch("/api/reports/:id/reject", requireAdmin, async (req, res) => {
 
 app.get("/api/incidents", async (req, res) => {
   try {
+    // Approved moderator reports only. No seeded demo rows: the map this feeds
+    // shows what people actually reported and a moderator stood behind.
     const approved = await getReports("approved");
-    const combined = [...SEED_INCIDENTS, ...approved.map((r) => ({
+    const combined = approved.map((r) => ({
       type: r.type,
       description: r.description,
       state: r.state,
       lga: r.lga,
       evidence: r.evidence || null,
+      evidenceUrl: r.evidenceUrl || null,
       timestamp: r.timestamp,
-    }))];
+    }));
     combined.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     res.json({ success: true, data: combined });
   } catch (err) {
@@ -607,29 +621,74 @@ function publicArticle(article) {
   };
 }
 
+/** Trim an approved report down to what the map panel needs. */
+function publicReport(report) {
+  return {
+    id: String(report._id || ""),
+    type: report.type,
+    description: report.description,
+    state: report.state,
+    lga: report.lga,
+    evidence: report.evidence || "",
+    evidenceUrl: report.evidenceUrl || null,
+    evidenceImage: report.evidenceImage || null,
+    timestamp: report.timestamp,
+  };
+}
+
 app.get("/api/incidents/map", async (req, res) => {
   try {
     const days = Math.min(Math.max(Number(req.query.days) || 0, 0), 365);
     const perState = Math.min(Math.max(Number(req.query.perState) || 5, 1), 20);
     const maxStates = Math.min(Math.max(Number(req.query.states) || 20, 1), NIGERIAN_STATES.length + 1);
 
-    const counts = await getStateNewsCounts({ sinceDays: days || null });
+    const [counts, approved] = await Promise.all([
+      getStateNewsCounts({ sinceDays: days || null }),
+      getReports("approved"),
+    ]);
 
-    const selected = counts
-      .filter((row) => row._id && (NIGERIAN_STATES.includes(row._id)))
+    const countByState = new Map(counts.map((row) => [row._id, row]));
+    const reportsByState = new Map();
+    for (const report of approved) {
+      const key = report.state === "FCT (Abuja)" ? "FCT" : report.state;
+      if (!reportsByState.has(key)) reportsByState.set(key, []);
+      reportsByState.get(key).push(report);
+    }
+
+    // Fetch articles for the states that actually have news, capped. States
+    // without news still come back, so the map is complete and every state is
+    // clickable.
+    const newsStates = counts
+      .filter((row) => row._id && NIGERIAN_STATES.includes(row._id))
       .slice(0, maxStates);
 
-    const states = await Promise.all(
-      selected.map(async (row) => {
-        const articles = await getArticlesByState(row._id, perState);
-        return {
-          state: row._id,
-          count: row.count,
-          latest: row.latest || null,
-          articles: articles.map(publicArticle),
-        };
-      })
+    const articlesByState = new Map(
+      await Promise.all(
+        newsStates.map(async (row) => [row._id, (await getArticlesByState(row._id, perState)).map(publicArticle)])
+      )
     );
+
+    const states = NIGERIAN_STATES.map((name) => {
+      const countRow = countByState.get(name);
+      const reports = (reportsByState.get(name) || []).map(publicReport);
+      return {
+        state: name,
+        count: countRow?.count || 0,
+        reportCount: reports.length,
+        latest: countRow?.latest || reports[0]?.timestamp || null,
+        articles: articlesByState.get(name) || [],
+        reports,
+      };
+    });
+
+    // States with anything to show float to the top; the rest keep a stable
+    // alphabetical order so the list does not reshuffle between loads.
+    states.sort((a, b) => {
+      const aTotal = a.count + a.reportCount;
+      const bTotal = b.count + b.reportCount;
+      if (bTotal !== aTotal) return bTotal - aTotal;
+      return a.state.localeCompare(b.state);
+    });
 
     res.json({
       success: true,

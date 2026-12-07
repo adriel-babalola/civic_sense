@@ -12,7 +12,7 @@
  *
  * So the LGA field is a text input with a datalist hook, and the canonical
  * roster is expected to be generated from the INEC gazette and dropped into
- * `src/data/lgas.js`. See documentation/ROADMAP.md, "Open data gaps".
+ * `src/data/lgas.js`. See docs/documentation/ROADMAP.md, "Open data gaps".
  *
  * Coordinates are state-capital centroids. They place a marker when a report
  * carries no coordinates of its own, and are accurate enough for a

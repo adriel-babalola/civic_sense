@@ -64,6 +64,10 @@ const reportSchema = new mongoose.Schema({
   state: { type: String, required: true },
   lga: { type: String, required: true },
   evidence: String,
+  // Optional evidence a reporter attaches: a downscaled image as a data URL, and
+  // a link to a video or post. Both are capped before they reach here.
+  evidenceImage: String,
+  evidenceUrl: String,
   status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
   timestamp: { type: Date, default: Date.now },
 });

@@ -65,6 +65,7 @@ export async function fetchAdminStats() {
       },
       pendingReports: 4,
       pendingSuggestions: 2,
+      pendingFeedback: 1,
       databaseConnected: false,
       scraper: {
         healthy: 14,

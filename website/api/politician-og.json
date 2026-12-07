@@ -1,0 +1,524 @@
+{
+  "rufai-adekunle-omo-aje": {
+    "name": "Rufai Adekunle Omo-Aje",
+    "office": "Presidential candidate, 2027",
+    "party": "AA",
+    "partyName": "Action Alliance",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-rufai-adekunle-omoaje.jpg",
+    "description": "Presidential candidate, 2027. Action Alliance (AA). CivicSense 2027 election profile."
+  },
+  "shehu-hussaini": {
+    "name": "Shehu Hussaini",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "AA",
+    "partyName": "Action Alliance",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Action Alliance (AA). CivicSense 2027 election profile."
+  },
+  "aliyu-abbas-bin": {
+    "name": "Aliyu Abbas-Bin",
+    "office": "Presidential candidate, 2027",
+    "party": "ADP",
+    "partyName": "Action Democratic Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-aliyu-abbas-bin.jpg",
+    "description": "Presidential candidate, 2027. Action Democratic Party (ADP). CivicSense 2027 election profile."
+  },
+  "chinazam-ike": {
+    "name": "Chinazam Ike",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "ADP",
+    "partyName": "Action Democratic Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Action Democratic Party (ADP). CivicSense 2027 election profile."
+  },
+  "kabiru-yusuf": {
+    "name": "Kabiru Yusuf",
+    "office": "Presidential candidate, 2027",
+    "party": "APP",
+    "partyName": "Allied Peoples Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Presidential candidate, 2027. Allied Peoples Party (APP). CivicSense 2027 election profile."
+  },
+  "peace-egobia-ofordile": {
+    "name": "Peace Egobia Ofordile",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "APP",
+    "partyName": "Allied Peoples Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Allied Peoples Party (APP). CivicSense 2027 election profile."
+  },
+  "omoyele-sowore": {
+    "name": "Omoyele Sowore",
+    "office": "Presidential candidate, 2027",
+    "party": "AAC",
+    "partyName": "African Action Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-omoyele-sowore.jpg",
+    "description": "Presidential candidate, 2027. African Action Congress (AAC). CivicSense 2027 election profile."
+  },
+  "haruna-garba-magashi": {
+    "name": "Haruna Garba Magashi",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "AAC",
+    "partyName": "African Action Congress",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. African Action Congress (AAC). CivicSense 2027 election profile."
+  },
+  "atiku-abubakar": {
+    "name": "Atiku Abubakar",
+    "office": "Presidential candidate, 2027",
+    "party": "ADC",
+    "partyName": "African Democratic Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/atiku.jpg",
+    "description": "Presidential candidate, 2027. African Democratic Congress (ADC). CivicSense 2027 election profile."
+  },
+  "chibuike-rotimi-amaechi": {
+    "name": "Chibuike Rotimi Amaechi",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "ADC",
+    "partyName": "African Democratic Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/amaechi.jpg",
+    "description": "Vice-presidential candidate, 2027. African Democratic Congress (ADC). CivicSense 2027 election profile."
+  },
+  "bola-ahmed-tinubu": {
+    "name": "Bola Ahmed Tinubu",
+    "office": "Presidential candidate, 2027",
+    "party": "APC",
+    "partyName": "All Progressives Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/tinubu.jpg",
+    "description": "Presidential candidate, 2027. All Progressives Congress (APC). CivicSense 2027 election profile."
+  },
+  "kashim-shettima": {
+    "name": "Kashim Shettima",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "APC",
+    "partyName": "All Progressives Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/shettima.jpg",
+    "description": "Vice-presidential candidate, 2027. All Progressives Congress (APC). CivicSense 2027 election profile."
+  },
+  "oluseyi-abiodun-makinde": {
+    "name": "Oluseyi Abiodun Makinde",
+    "office": "Presidential candidate, 2027",
+    "party": "APM",
+    "partyName": "Allied People's Movement",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-oluseyi-abiodun-makinde.jpg",
+    "description": "Presidential candidate, 2027. Allied People's Movement (APM). CivicSense 2027 election profile."
+  },
+  "musa-lawal-daura": {
+    "name": "Musa Lawal Daura",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "APM",
+    "partyName": "Allied People's Movement",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Allied People's Movement (APM). CivicSense 2027 election profile."
+  },
+  "adenuga-sunday": {
+    "name": "Adenuga Sunday",
+    "office": "Presidential candidate, 2027",
+    "party": "BP",
+    "partyName": "Boot Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-adenuga-sunday.jpg",
+    "description": "Presidential candidate, 2027. Boot Party (BP). CivicSense 2027 election profile."
+  },
+  "usman-turaki-mustapha": {
+    "name": "Usman Turaki Mustapha",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "BP",
+    "partyName": "Boot Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Boot Party (BP). CivicSense 2027 election profile."
+  },
+  "moses-olusoji-adebisi": {
+    "name": "Moses Olusoji Adebisi",
+    "office": "Presidential candidate, 2027",
+    "party": "DLA",
+    "partyName": "Democratic Labour Alliance",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Presidential candidate, 2027. Democratic Labour Alliance (DLA). CivicSense 2027 election profile."
+  },
+  "nafisat-usaku-abubakar": {
+    "name": "Nafisat Usaku Abubakar",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "DLA",
+    "partyName": "Democratic Labour Alliance",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Democratic Labour Alliance (DLA). CivicSense 2027 election profile."
+  },
+  "sunday-chibuzo-okereke": {
+    "name": "Sunday Chibuzo Okereke",
+    "office": "Presidential candidate, 2027",
+    "party": "LP",
+    "partyName": "Labour Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-sunday-chibuzo-okereke.jpg",
+    "description": "Presidential candidate, 2027. Labour Party (LP). CivicSense 2027 election profile."
+  },
+  "hajja-bintu-konto": {
+    "name": "Hajja Bintu Konto",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "LP",
+    "partyName": "Labour Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Labour Party (LP). CivicSense 2027 election profile."
+  },
+  "ada-elizabeth-fredrick-okwori": {
+    "name": "Ada Elizabeth Fredrick Okwori",
+    "office": "Presidential candidate, 2027",
+    "party": "NDP",
+    "partyName": "National Democratic Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-ada-elizabeth-fredrick-okwori.jpg",
+    "description": "Presidential candidate, 2027. National Democratic Party (NDP). CivicSense 2027 election profile."
+  },
+  "uchenna-anthony-chukwuemeka": {
+    "name": "Uchenna Anthony Chukwuemeka",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "NDP",
+    "partyName": "National Democratic Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. National Democratic Party (NDP). CivicSense 2027 election profile."
+  },
+  "nkem-esther-okereke": {
+    "name": "Nkem Esther Okereke",
+    "office": "Presidential candidate, 2027",
+    "party": "NRM",
+    "partyName": "National Rescue Movement",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-nkem-esther-okereke.jpg",
+    "description": "Presidential candidate, 2027. National Rescue Movement (NRM). CivicSense 2027 election profile."
+  },
+  "nasir-muhammed-sulaiman": {
+    "name": "Nasir Muhammed Sulaiman",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "NRM",
+    "partyName": "National Rescue Movement",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. National Rescue Movement (NRM). CivicSense 2027 election profile."
+  },
+  "peter-gregory-obi": {
+    "name": "Peter Gregory Obi",
+    "office": "Presidential candidate, 2027",
+    "party": "NDC",
+    "partyName": "Nigeria Democratic Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/obi.jpg",
+    "description": "Presidential candidate, 2027. Nigeria Democratic Congress (NDC). CivicSense 2027 election profile."
+  },
+  "musa-mohammed-rabiu-kwankwaso": {
+    "name": "Musa Mohammed Rabiu Kwankwaso",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "NDC",
+    "partyName": "Nigeria Democratic Congress",
+    "state": "Nigeria",
+    "photo": "/images/politicians/kwankwaso.jpg",
+    "description": "Vice-presidential candidate, 2027. Nigeria Democratic Congress (NDC). CivicSense 2027 election profile."
+  },
+  "sandy-ojang-onor": {
+    "name": "Sandy Ojang Onor",
+    "office": "Presidential candidate, 2027",
+    "party": "PDP",
+    "partyName": "Peoples Democratic Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-sandy-onor.jpg",
+    "description": "Presidential candidate, 2027. Peoples Democratic Party (PDP). CivicSense 2027 election profile."
+  },
+  "umaru-babangida": {
+    "name": "Umaru Babangida",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "PDP",
+    "partyName": "Peoples Democratic Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Peoples Democratic Party (PDP). CivicSense 2027 election profile."
+  },
+  "donald-duke": {
+    "name": "Donald Duke",
+    "office": "Presidential candidate, 2027",
+    "party": "PRP",
+    "partyName": "Peoples Redemption Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-donald-duke.jpg",
+    "description": "Presidential candidate, 2027. Peoples Redemption Party (PRP). CivicSense 2027 election profile."
+  },
+  "kabiru-rabiu": {
+    "name": "Kabiru Rabiu",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "PRP",
+    "partyName": "Peoples Redemption Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Peoples Redemption Party (PRP). CivicSense 2027 election profile."
+  },
+  "adebayo-adewole-ebenezer": {
+    "name": "Adebayo Adewole Ebenezer",
+    "office": "Presidential candidate, 2027",
+    "party": "SDP",
+    "partyName": "Social Democratic Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-adebayo-adewole-ebenezer.jpg",
+    "description": "Presidential candidate, 2027. Social Democratic Party (SDP). CivicSense 2027 election profile."
+  },
+  "usman-muhammed-bugaje": {
+    "name": "Usman Muhammed Bugaje",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "SDP",
+    "partyName": "Social Democratic Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Social Democratic Party (SDP). CivicSense 2027 election profile."
+  },
+  "peter-ada-agada": {
+    "name": "Peter Ada Agada",
+    "office": "Presidential candidate, 2027",
+    "party": "YPP",
+    "partyName": "Young Progressives Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-peter-ada-agada.jpg",
+    "description": "Presidential candidate, 2027. Young Progressives Party (YPP). CivicSense 2027 election profile."
+  },
+  "patience-ndidi-key": {
+    "name": "Patience Ndidi Key",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "YPP",
+    "partyName": "Young Progressives Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Young Progressives Party (YPP). CivicSense 2027 election profile."
+  },
+  "daniel-daberechukwu-nwanyanwu": {
+    "name": "Daniel Daberechukwu Nwanyanwu",
+    "office": "Presidential candidate, 2027",
+    "party": "ZLP",
+    "partyName": "Zenith Labour Party",
+    "state": "Nigeria",
+    "photo": "/images/politicians/pack-nwanyanwu-daniel.jpg",
+    "description": "Presidential candidate, 2027. Zenith Labour Party (ZLP). CivicSense 2027 election profile."
+  },
+  "hassan-khalid": {
+    "name": "Hassan Khalid",
+    "office": "Vice-presidential candidate, 2027",
+    "party": "ZLP",
+    "partyName": "Zenith Labour Party",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Vice-presidential candidate, 2027. Zenith Labour Party (ZLP). CivicSense 2027 election profile."
+  },
+  "nyesom-wike": {
+    "name": "Nyesom Wike",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "nentawe-yilwatda": {
+    "name": "Nentawe Yilwatda",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "david-mark": {
+    "name": "David Mark",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "rauf-aregbesola": {
+    "name": "Rauf Aregbesola",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "cleopas-zuwoghe": {
+    "name": "Cleopas Zuwoghe",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "abdulrahman-mohammed": {
+    "name": "Abdulrahman Mohammed",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "bala-mohammed": {
+    "name": "Bala Mohammed",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "abdulaziz-yari": {
+    "name": "Abdulaziz Yari",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "hope-uzodimma": {
+    "name": "Hope Uzodimma",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "godswill-akpabio": {
+    "name": "Godswill Akpabio",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "tajudeen-abbas": {
+    "name": "Tajudeen Abbas",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "femi-gbajabiamila": {
+    "name": "Femi Gbajabiamila",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "adams-oshiomhole": {
+    "name": "Adams Oshiomhole",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "mai-mala-buni": {
+    "name": "Mai Mala Buni",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "babajide-sanwo-olu": {
+    "name": "Babajide Sanwo-Olu",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "abba-kabir-yusuf": {
+    "name": "Abba Kabir Yusuf",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "alex-otti": {
+    "name": "Alex Otti",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "charles-soludo": {
+    "name": "Charles Soludo",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "siminalayi-fubara": {
+    "name": "Siminalayi Fubara",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "umo-eno": {
+    "name": "Umo Eno",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "ademola-adeleke": {
+    "name": "Ademola Adeleke",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  },
+  "barau-jibrin": {
+    "name": "Barau Jibrin",
+    "office": "Public officeholder (sample)",
+    "party": "N/A (sample)",
+    "partyName": "N/A (sample)",
+    "state": "Nigeria",
+    "photo": null,
+    "description": "Public officeholder (sample). N/A (sample) (N/A (sample)). CivicSense 2027 election profile."
+  }
+}

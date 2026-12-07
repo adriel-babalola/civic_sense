@@ -73,9 +73,10 @@ export function AdminReports() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Incident Reports Queue</h1>
+          <h1 className="text-xl font-bold tracking-tight text-white">Anonymous Reports</h1>
           <p className="mt-0.5 text-xs text-fg-muted">
-            Moderate crowdsourced election and civic incident reports before they appear on the public map.
+            Reports filed anonymously through the public form, with any evidence attached. Approve a
+            report and it appears on the public incident map under its state.
           </p>
         </div>
 
@@ -205,6 +206,31 @@ export function AdminReports() {
                     {report.description}
                   </p>
 
+                  {report.evidence ? (
+                    <p className="mt-2 text-xs leading-relaxed text-fg-muted">
+                      <span className="font-medium text-fg-secondary">Reporter note: </span>
+                      {report.evidence}
+                    </p>
+                  ) : null}
+
+                  {report.evidenceImage ? (
+                    <a
+                      href={report.evidenceImage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 block w-fit"
+                    >
+                      <img
+                        src={report.evidenceImage}
+                        alt="Evidence submitted with this report"
+                        className="max-h-48 rounded-lg border border-white/[0.08] object-cover"
+                      />
+                      <span className="mt-1 block text-2xs text-fg-faint">
+                        Open evidence image
+                      </span>
+                    </a>
+                  ) : null}
+
                   <div className="mt-4 flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       {report.evidenceUrl ? (
@@ -217,9 +243,9 @@ export function AdminReports() {
                           <span>View submitted evidence link</span>
                           <ExternalLink size={12} />
                         </a>
-                      ) : (
-                        <span className="text-xs text-fg-faint">No external evidence link provided</span>
-                      )}
+                      ) : !report.evidenceImage ? (
+                        <span className="text-xs text-fg-faint">No evidence attached</span>
+                      ) : null}
                     </div>
 
                     {/* Moderation Actions */}

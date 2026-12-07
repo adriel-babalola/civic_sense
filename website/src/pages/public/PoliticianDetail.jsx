@@ -479,15 +479,35 @@ function Glance({ person, isPresidential, hasRecord }) {
 function BulletList({ items }) {
   return (
     <ul className="space-y-2">
-      {items.map((item, index) => (
-        <li
-          key={index}
-          className="flex gap-2.5 text-sm leading-relaxed text-fg-secondary"
-        >
-          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-fg-faint" aria-hidden="true" />
-          {item}
-        </li>
-      ))}
+      {items.map((item, index) => {
+        const text = typeof item === "string" ? item : item.text;
+        const source = typeof item === "string" ? null : item.source;
+        const date = typeof item === "string" ? null : item.date;
+
+        return (
+          <li
+            key={index}
+            className="flex gap-2.5 text-sm leading-relaxed text-fg-secondary"
+          >
+            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-fg-faint" aria-hidden="true" />
+            <span className="min-w-0">
+              {text}
+              {date ? <span className="text-fg-faint"> · {date}</span> : null}
+              {source ? (
+                <a
+                  href={source}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1.5 inline-flex items-center gap-1 text-xs text-brand-bright hover:underline"
+                >
+                  <ExternalLink size={10} aria-hidden="true" />
+                  source
+                </a>
+              ) : null}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

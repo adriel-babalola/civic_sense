@@ -9,6 +9,7 @@ import {
   runValidators,
   validateDescription,
   validateEvidenceText,
+  validateEvidenceUrl,
   validateIncidentType,
   validateLga,
   validateState,
@@ -16,6 +17,7 @@ import {
 import { CONFIG } from "../../config/config";
 import { Button } from "../shared/Button";
 import { Alert } from "../shared/Field";
+import { FileUpload } from "../shared/FileUpload";
 import { Input, Select, Textarea } from "../shared/Input";
 import { cn } from "../../utils/cn";
 
@@ -66,6 +68,8 @@ export function ReportForm({ onSubmitted }) {
     lga: "",
   });
   const [evidence, setEvidence] = useState("");
+  const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [image, setImage] = useState(null);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -78,16 +82,17 @@ export function ReportForm({ onSubmitted }) {
   const { errors, isValid } = useMemo(
     () =>
       runValidators(
-        { ...values, evidence },
+        { ...values, evidence, evidenceUrl },
         {
           type: validateIncidentType,
           state: validateState,
           lga: validateLga,
           description: validateDescription,
           evidence: validateEvidenceText,
+          evidenceUrl: validateEvidenceUrl,
         },
       ),
-    [values, evidence],
+    [values, evidence, evidenceUrl],
   );
 
   const errorFor = (field) => (touched[field] || submitted ? errors[field] : null);
@@ -111,11 +116,13 @@ export function ReportForm({ onSubmitted }) {
     if (!isValid || rateLimit.isLimited) return;
 
     try {
-      const report = await submit({ ...values, evidence });
+      const report = await submit({ ...values, evidence, evidenceUrl, image });
       rateLimit.record();
       setSubmitted(false);
       setValues({ type: "", description: "", state: "", lga: "" });
       setEvidence("");
+      setEvidenceUrl("");
+      setImage(null);
       setTouched({});
       onSubmitted?.(report);
     } catch {
@@ -258,16 +265,10 @@ export function ReportForm({ onSubmitted }) {
         )}
       </div>
 
-      <div>
+      <div className="space-y-4">
         <Textarea
-          label="Evidence (optional)"
-          hint={
-            <>
-              Describe what you saw, or give a link to a video or post. This report form does not
-              accept images: to send a screenshot, forward it to the WhatsApp number and the bot
-              reads the claim from the image. That route is where a photo actually gets checked.
-            </>
-          }
+          label="Evidence note (optional)"
+          hint="Describe what you saw, or what the photo or link shows. Facts, not conclusions."
           placeholder="e.g. Ballot boxes were brought in at 2:40pm, after voting had closed. A video of the queue is on the ward group's page."
           rows={3}
           maxLength={500}
@@ -276,6 +277,27 @@ export function ReportForm({ onSubmitted }) {
           onBlur={blur("evidence")}
           error={errorFor("evidence")}
         />
+
+        <Input
+          label="Link to a video or post (optional)"
+          type="url"
+          inputMode="url"
+          placeholder="https://..."
+          value={evidenceUrl}
+          onChange={(event) => setEvidenceUrl(event.target.value)}
+          onBlur={blur("evidenceUrl")}
+          error={errorFor("evidenceUrl")}
+          hint="A YouTube, X, TikTok or news link that shows what happened."
+        />
+
+        <div>
+          <span className="cs-label">Photo evidence (optional)</span>
+          <p className="cs-hint mb-2">
+            A screenshot or photo. Location and device data are stripped in your browser before it
+            is sent, and nothing is published until a moderator approves it.
+          </p>
+          <FileUpload value={image} onChange={setImage} error={errorFor("image")} />
+        </div>
       </div>
 
       <div className="cs-card flex gap-2.5 p-3.5">

@@ -30,7 +30,7 @@ const gated = (flag, element) => <FeatureGate flag={flag}>{element}</FeatureGate
  * client-side admin gate are gone: they existed to moderate the report queue and
  * the fact-check feed through the API, and with no API attached an admin console
  * is a login form in front of an empty list. Putting it back is a routing change
- * plus real server-side authentication, which documentation/API.md records as an
+ * plus real server-side authentication, which docs/documentation/API.md records as an
  * open gap.
  *
  * `/politicians/:slug/suggest` is separate from `/report` on purpose. A sourced

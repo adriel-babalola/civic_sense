@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MapPin, Newspaper, RefreshCw } from "lucide-react";
+import { MapPin, Newspaper, RefreshCw, ShieldCheck } from "lucide-react";
 import { useStateNews } from "../../hooks/useStateNews";
 import { getCoords, fromApiStateName } from "../../data/states";
 import { Container, PageHeader, EmptyState } from "../../components/shared/Layout";
@@ -12,31 +12,47 @@ import { cn } from "../../utils/cn";
 /**
  * Incident map.
  *
- * Driven entirely by the live news index: GET /api/incidents/map returns every
- * Nigerian state that recent reporting names, with the newest stories attached.
- * There is no bundled sample here, so nothing on the page can be mistaken for a
- * real story when it is not.
+ * Two things appear under a state when you open it:
+ *   - verified reporting, from the scraped news index (tagged by state), and
+ *   - approved anonymous reports, filed through the public form and cleared by a
+ *     moderator.
+ *
+ * The API returns every Nigerian state, so the map is complete and any state can
+ * be opened even when it currently has nothing. There is no bundled sample data
+ * here, so nothing can be mistaken for a real story when it is not.
  *
  * A state is selected by clicking its polygon on the map or its row in the list
- * beside it. The list is the accessible twin of the map click: same data, same
- * destination, reachable by keyboard.
+ * beside it. The list is the accessible twin of the map click.
  */
 export function MapPage() {
-  const stateNews = useStateNews({ perState: 8, maxStates: 20 });
+  const stateNews = useStateNews({ perState: 8, maxStates: 37 });
   const [selectedState, setSelectedState] = useState(null);
 
   const states = stateNews.states;
 
-  const newsStateNames = useMemo(() => states.map((s) => s.state), [states]);
+  const withData = (entry) => (entry.count || 0) + (entry.reportCount || 0) > 0;
 
-  /** One marker per state with news, at the state-capital centroid. */
+  // Shade only the states that actually carry something.
+  const activeStateNames = useMemo(
+    () => states.filter(withData).map((s) => s.state),
+    [states],
+  );
+
+  /** One marker per state with data, at the state-capital centroid. */
   const markers = useMemo(
     () =>
       states
+        .filter(withData)
         .map((entry) => {
           const coords = getCoords(entry.state);
           return coords
-            ? { id: entry.state, state: entry.state, type: "news", coords, count: entry.count }
+            ? {
+                id: entry.state,
+                state: entry.state,
+                type: "news",
+                coords,
+                count: (entry.count || 0) + (entry.reportCount || 0),
+              }
             : null;
         })
         .filter(Boolean),
@@ -44,21 +60,24 @@ export function MapPage() {
   );
 
   const selectedEntry = selectedState ? stateNews.byState.get(selectedState) : null;
+  const statesWithData = states.filter(withData).length;
 
   const toggleState = (name) => setSelectedState((current) => (current === name ? null : name));
 
   return (
     <Container className="py-12 sm:py-16">
       <PageHeader
-        eyebrow="News by state"
+        eyebrow="Incidents by state"
         title="Incident map"
-        description="What the monitored Nigerian newsrooms are reporting, tagged to the state the story names. Select a state to read its recent reporting. A tag is where the copy says the story happened, not an endorsement of the report."
+        description="Verified reporting from monitored newsrooms and approved anonymous reports, tagged to the state each one names. Select a state to read what we have. A tag is where the copy says it happened, not an endorsement."
       />
 
       <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
           <Newspaper size={12} className="text-fg-faint" aria-hidden="true" />
-          {states.length ? `${states.length} states with recent news` : "Loading the news index"}
+          {stateNews.isLoading && !states.length
+            ? "Loading the incident index"
+            : `${statesWithData} of ${states.length || 37} states with activity`}
         </span>
         {stateNews.updatedAt ? (
           <span className="text-fg-faint">
@@ -67,7 +86,7 @@ export function MapPage() {
         ) : null}
         {stateNews.error ? (
           <span className="inline-flex items-center gap-1.5 text-misleading">
-            Live news unavailable
+            Incident index unavailable
           </span>
         ) : null}
       </div>
@@ -83,18 +102,18 @@ export function MapPage() {
             zoom={6}
             activeState={selectedState}
             onStateSelect={toggleState}
-            newsStates={newsStateNames}
+            newsStates={activeStateNames}
           />
           <p className="cs-hint mt-2">
             No basemap is loaded, by choice: a tile server would learn your IP address and the area
-            of Nigeria you are looking at. States with news are shaded; tap one to open its
-            reporting.
+            of Nigeria you are looking at. States with activity are shaded; tap one to open its
+            reporting and approved reports.
           </p>
         </div>
 
         <div className="order-1 flex flex-col lg:order-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-fg">States in the news</h2>
+            <h2 className="text-sm font-semibold text-fg">States</h2>
             <button
               type="button"
               onClick={stateNews.reload}
@@ -115,7 +134,9 @@ export function MapPage() {
             ) : states.length ? (
               states.map((entry) => {
                 const isActive = selectedState === entry.state;
+                const hasData = withData(entry);
                 const latest = entry.articles?.[0];
+                const reportCount = entry.reportCount || 0;
                 return (
                   <button
                     key={entry.state}
@@ -125,19 +146,32 @@ export function MapPage() {
                     className={cn(
                       "cs-card cs-card-interactive w-full p-3 text-left",
                       isActive && "border-brand-bright/40 bg-card-active",
+                      !hasData && "opacity-70",
                     )}
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-fg">
                         {fromApiStateName(entry.state)}
                       </span>
-                      <span className="ml-auto rounded-full border border-line bg-surface px-1.5 py-0.5 text-2xs text-fg-muted">
-                        {entry.count}
+                      <span className="ml-auto flex items-center gap-1.5">
+                        {reportCount ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-brand-bright/25 bg-brand-bright/10 px-1.5 py-0.5 text-2xs text-brand-bright">
+                            <ShieldCheck size={10} aria-hidden="true" />
+                            {reportCount}
+                          </span>
+                        ) : null}
+                        <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-2xs text-fg-muted">
+                          {entry.count || 0}
+                        </span>
                       </span>
                     </div>
                     {latest ? (
                       <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-muted">
                         {latest.title}
+                      </p>
+                    ) : hasData ? (
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-muted">
+                        Approved reports only
                       </p>
                     ) : null}
                   </button>
@@ -146,11 +180,11 @@ export function MapPage() {
             ) : (
               <EmptyState
                 icon={stateNews.error ? RefreshCw : MapPin}
-                title={stateNews.error ? "The news index did not load" : "No tagged news yet"}
+                title={stateNews.error ? "The incident index did not load" : "Nothing indexed yet"}
                 description={
                   stateNews.error
                     ? "The service could not be reached. This is a load failure, not an empty map."
-                    : "No recent story from our monitored outlets names a Nigerian state. An empty map means we have nothing, not that nothing happened."
+                    : "No reporting or approved reports have been indexed. An empty map means we have nothing, not that nothing happened."
                 }
                 action={
                   stateNews.error ? (
@@ -169,6 +203,7 @@ export function MapPage() {
       <StateNewsPanel
         state={selectedState}
         articles={selectedEntry?.articles || []}
+        reports={selectedEntry?.reports || []}
         isLoading={selectedState ? stateNews.isLoading : false}
         onClose={() => setSelectedState(null)}
       />

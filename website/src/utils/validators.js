@@ -137,6 +137,28 @@ export function validateEvidenceFile(file, { maxBytes, acceptedTypes } = {}) {
   return "";
 }
 
+/**
+ * An optional link to a video or post, attached to an incident report.
+ *
+ * Optional, but when present it must be a real http(s) link. Rejecting other
+ * protocols matters because the link is rendered back to the moderator.
+ */
+export function validateEvidenceUrl(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  if (text.length > 500) return "Keep the link under 500 characters.";
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return "That does not look like a link. Include the https:// at the start.";
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return "Only http and https links can be opened.";
+  }
+  return "";
+}
+
 export function validatePassword(value) {
   if (!value) return "Enter the access password.";
   if (value.length < 8) return "Password must be at least 8 characters.";

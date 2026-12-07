@@ -157,6 +157,64 @@ try {
     assert(!leaked, "the off-topic request leaked onto the public feed");
     return `mode=${d.data.mode}`;
   });
+  await run("POST /api/reports stores a pending report", async () => {
+    const r = await fetch(`${BASE}/api/reports`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "unrest",
+        description: "Protesters blocked the road for several hours during the afternoon.",
+        state: "Oyo",
+        lga: "Ibadan North",
+      }),
+    });
+    const d = await r.json();
+    assert(r.status === 201, `expected 201, got ${r.status}`);
+    assert(d.data.status === "pending", "a new report must start pending (unverified)");
+    return d.data._id;
+  });
+
+  await run("a pending report does not appear on the map", async () => {
+    const pending = await db.saveReport({
+      type: "misconduct",
+      description: "A report pending review should stay off the public map.",
+      state: "Rivers",
+      lga: "Port Harcourt",
+      status: "pending",
+    });
+    const d = await (await fetch(`${BASE}/api/incidents/map?perState=1`)).json();
+    const rivers = d.data.states.find((s) => s.state === "Rivers");
+    assert(
+      !rivers.reports.some((x) => String(x.id) === String(pending._id)),
+      "a pending report leaked onto the map",
+    );
+    return "hidden";
+  });
+
+  await run("an approved report appears on the map under its state", async () => {
+    const report = await db.saveReport({
+      type: "misconduct",
+      description: "Approved by a moderator, so this reaches the map.",
+      state: "Rivers",
+      lga: "Obio-Akpor",
+      status: "pending",
+    });
+    await db.updateReportStatus(report._id, "approved");
+
+    const d = await (await fetch(`${BASE}/api/incidents/map?perState=1`)).json();
+    const rivers = d.data.states.find((s) => s.state === "Rivers");
+    assert(
+      rivers.reports.some((x) => String(x.id) === String(report._id)),
+      "the approved report is missing from the map",
+    );
+    return "rivers report visible";
+  });
+
+  await run("the map returns every Nigerian state", async () => {
+    const d = await (await fetch(`${BASE}/api/incidents/map`)).json();
+    assert(d.data.states.length >= 37, `expected all states, got ${d.data.states.length}`);
+    return `${d.data.states.length} states`;
+  });
 } finally {
   child.kill();
   await mongod.stop();

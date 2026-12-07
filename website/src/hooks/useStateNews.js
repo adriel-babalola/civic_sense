@@ -65,13 +65,20 @@ export function useStateNews({ days = 0, perState = 5, maxStates = 20 } = {}) {
     return map;
   }, [states]);
 
+  // The API now returns every state (so the map is complete). "Has live data"
+  // means at least one state actually carries news or an approved report.
+  const hasLiveData = useMemo(
+    () => states.some((s) => (s.count || 0) > 0 || (s.reportCount || 0) > 0),
+    [states],
+  );
+
   return {
     states,
     byState,
     isLoading,
     error,
     updatedAt: data?.updatedAt || null,
-    hasLiveData: states.length > 0,
+    hasLiveData,
     reload: load,
   };
 }

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  MessageSquare,
   Newspaper,
   ShieldAlert,
   User,
@@ -37,6 +38,12 @@ const NAV_ITEMS = [
     label: "Adjustments Queue",
     icon: FileEdit,
     badgeKey: "pendingSuggestions",
+  },
+  {
+    to: "/_admin/feedback",
+    label: "Feedback",
+    icon: MessageSquare,
+    badgeKey: "pendingFeedback",
   },
 ];
 
