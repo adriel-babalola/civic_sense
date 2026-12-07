@@ -45,33 +45,22 @@ export async function fetchAdminStats() {
     const res = await adminFetch("/api/admin/stats");
     return res.data;
   } catch (err) {
-    console.warn("[Admin API] Failed to fetch stats, using local telemetry fallback:", err);
+    console.warn("[Admin API] Failed to fetch stats, using empty fallback:", err);
+    // Zeros, not demo numbers: when the console cannot reach the API it must
+    // say nothing rather than show invented telemetry.
     return {
-      totalUsers: 1420,
-      activeUsersToday: 312,
-      activeUsersWeek: 890,
-      callVolumeToday: 489,
-      totalFactChecks: 12450,
-      verdictCounts: {
-        VERIFIED: 5240,
-        FALSE: 4120,
-        MISLEADING: 2190,
-        UNVERIFIED: 900,
-      },
-      channelSplit: {
-        whatsapp: 7600,
-        telegram: 3200,
-        web: 1650,
-      },
-      pendingReports: 4,
-      pendingSuggestions: 2,
-      pendingFeedback: 1,
+      totalFactChecks: 0,
+      totalUsers: 0,
+      activeUsersToday: 0,
+      queriesToday: 0,
+      verdicts: { VERIFIED: 0, FALSE: 0, MISLEADING: 0, UNVERIFIED: 0 },
+      channels: { whatsapp: 0, telegram: 0, web: 0, api: 0, dashboard: 0, test: 0 },
+      reports: { pending: 0, approved: 0, rejected: 0, total: 0 },
+      suggestions: { pending: 0, approved: 0, rejected: 0, total: 0 },
+      feedback: { new: 0, reviewed: 0, archived: 0, total: 0 },
+      dbConnected: false,
       databaseConnected: false,
-      scraper: {
-        healthy: 14,
-        sources: 15,
-        lastSyncAt: new Date().toISOString(),
-      },
+      scraper: { healthy: 0, sources: 0, lastSyncAt: null },
     };
   }
 }

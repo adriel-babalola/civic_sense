@@ -8,13 +8,13 @@ import {
   ExternalLink,
   Flame,
   Globe,
+  ListChecks,
   MessageSquare,
   Newspaper,
   PhoneCall,
   RefreshCw,
   Send,
   ShieldAlert,
-  Users,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
 import { Button } from "../../components/shared/Button";
@@ -82,26 +82,20 @@ export function AdminDashboard() {
     }
   };
 
-  // Safe defaults
-  const totalUsers = stats?.totalUsers || 1420;
-  const activeToday = stats?.activeUsersToday || 312;
-  const callsToday = stats?.callVolumeToday || 489;
-  const pendingCount = (stats?.pendingReports || 0) + (stats?.pendingSuggestions || 0);
+  // Server field names (see server/services/db.js getAdminStats).
+  const totalFactChecks = stats?.totalFactChecks ?? 0;
+  const totalUsers = stats?.totalUsers ?? 0;
+  const activeToday = stats?.activeUsersToday ?? 0;
+  const queriesToday = stats?.queriesToday ?? 0;
+  const pendingCount =
+    (stats?.reports?.pending ?? stats?.pendingReports ?? 0) +
+    (stats?.suggestions?.pending ?? stats?.pendingSuggestions ?? 0);
 
-  const verdicts = stats?.verdictCounts || {
-    VERIFIED: 5240,
-    FALSE: 4120,
-    MISLEADING: 2190,
-    UNVERIFIED: 900,
-  };
-  const totalVerdicts = Object.values(verdicts).reduce((a, b) => a + b, 0) || 1;
+  const verdicts = stats?.verdicts || { VERIFIED: 0, FALSE: 0, MISLEADING: 0, UNVERIFIED: 0 };
+  const totalVerdicts = Object.values(verdicts).reduce((a, b) => a + b, 0);
 
-  const channels = stats?.channelSplit || {
-    whatsapp: 7600,
-    telegram: 3200,
-    web: 1650,
-  };
-  const totalChannels = Object.values(channels).reduce((a, b) => a + b, 0) || 1;
+  const channels = stats?.channels || { whatsapp: 0, telegram: 0, web: 0, api: 0, dashboard: 0, test: 0 };
+  const totalChannels = Object.values(channels).reduce((a, b) => a + b, 0);
 
   return (
     <div className="space-y-6">
@@ -145,22 +139,22 @@ export function AdminDashboard() {
 
       {/* KPI Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Total Users */}
+        {/* Card 1: Total Fact-Checks */}
         <div className="rounded-xl border border-white/[0.08] bg-[#121212] p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-2xs font-semibold uppercase tracking-wider text-fg-muted">
-              Total Audience
+              Total Fact-Checks
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
-              <Users size={16} />
+              <ListChecks size={16} />
             </div>
           </div>
           <div className="mt-3">
             <div className="text-2xl font-bold tracking-tight text-white">
-              {totalUsers.toLocaleString()}
+              {totalFactChecks.toLocaleString()}
             </div>
             <p className="mt-1 text-2xs text-fg-faint">
-              Distinct mobile & web citizens
+              Every check recorded across all channels
             </p>
           </div>
         </div>
@@ -179,17 +173,17 @@ export function AdminDashboard() {
             <div className="text-2xl font-bold tracking-tight text-white">
               {activeToday.toLocaleString()}
             </div>
-            <p className="mt-1 text-2xs text-emerald-400">
-              +{Math.round((activeToday / totalUsers) * 100)}% daily active engagement
+            <p className="mt-1 text-2xs text-fg-faint">
+              {totalUsers.toLocaleString()} distinct senders on record
             </p>
           </div>
         </div>
 
-        {/* Card 3: Call Volume */}
+        {/* Card 3: Queries Today */}
         <div className="rounded-xl border border-white/[0.08] bg-[#121212] p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-2xs font-semibold uppercase tracking-wider text-fg-muted">
-              Calls / Queries Today
+              Checks Today
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400">
               <PhoneCall size={16} />
@@ -197,10 +191,10 @@ export function AdminDashboard() {
           </div>
           <div className="mt-3">
             <div className="text-2xl font-bold tracking-tight text-white">
-              {callsToday.toLocaleString()}
+              {queriesToday.toLocaleString()}
             </div>
             <p className="mt-1 text-2xs text-fg-faint">
-              ~{Math.round(callsToday / 24)} fact-checks / hour
+              Query volume received today
             </p>
           </div>
         </div>

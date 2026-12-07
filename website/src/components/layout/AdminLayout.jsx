@@ -45,6 +45,7 @@ export function AdminLayout() {
         const normalised = data
           ? {
               ...data,
+              databaseConnected: data.databaseConnected ?? data.dbConnected ?? false,
               pendingReports: data.pendingReports ?? data.reports?.pending ?? 0,
               pendingSuggestions: data.pendingSuggestions ?? data.suggestions?.pending ?? 0,
               pendingFeedback: data.pendingFeedback ?? data.feedback?.new ?? 0,
