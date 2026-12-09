@@ -15,11 +15,18 @@ const profileData = {
   messaging_product: "whatsapp",
   about: "CivicSense: AI-powered civic & election fact-checking for Nigeria.",
   description:
-    "CivicSense is an independent, non-partisan Nigerian civic fact-checking platform. Verify political claims, general election dates, and public records.",
+    "CivicSense is an independent, non-partisan Nigerian civic fact-checking platform. Verify political claims, find your polling unit, and see who is on your ballot.",
   email: "contact@civicsense.fyi",
-  websites: ["https://civicsense.fyi"],
+  websites: ["https://civicsense.fyi", "https://gotomypu.ng/v1"],
   vertical: "GOVERNMENT_AND_PUBLIC_SERVICES",
 };
+
+// First-chat prompts (Ice Breakers) shown before typing or pressing Send
+const iceBreakerPrompts = [
+  "Check a claim",
+  "Find my polling unit",
+  "Who's on my ballot?",
+];
 
 async function syncProfile() {
   console.log(`[Meta] Syncing WhatsApp Business Profile for Phone Number ID: ${phoneNumberId}...`);
@@ -48,6 +55,26 @@ async function syncProfile() {
   } catch (err) {
     console.error("[Meta] Failed to sync WhatsApp profile:", err.response?.data || err.message);
     process.exit(1);
+  }
+
+  console.log(`\n[Meta] Configuring 3 first-chat Ice Breaker prompts...`);
+  try {
+    const iceRes = await axios.post(
+      `${GRAPH_URL}/${phoneNumberId}/conversational_automation`,
+      { prompts: iceBreakerPrompts },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    console.log("[Meta] Ice Breakers configured successfully:", iceRes.data);
+  } catch (err) {
+    console.warn(
+      "[Meta] Could not set Ice Breakers via API (configure manually in WhatsApp Manager -> Phone Numbers -> Settings -> Automations -> Ice Breakers):",
+      err.response?.data || err.message
+    );
   }
 }
 

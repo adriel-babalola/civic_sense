@@ -1,4 +1,6 @@
 const env = import.meta.env;
+const waDigits = (env.VITE_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+const plainWhatsappLink = `https://wa.me/${waDigits}`;
 
 export const CONFIG = {
   SITE_NAME: "CivicSense",
@@ -6,8 +8,7 @@ export const CONFIG = {
   TAGLINE: "Truth. Awareness. Vote Informed.",
   ABOUT_TAGLINE: "Truth, Awareness, and Civic Sensibility",
   WHATSAPP_NUMBER: env.VITE_WHATSAPP_NUMBER || "",
-  WHATSAPP_MESSAGE: "Hi CivicSense",
-  WHATSAPP_LINK: `https://wa.me/${(env.VITE_WHATSAPP_NUMBER || "").replace(/\D/g, "")}?text=${encodeURIComponent("Hi CivicSense")}`,
+  WHATSAPP_LINK: plainWhatsappLink,
   API_BASE_URL: (env.VITE_API_URL || "https://civic-sense-8d2m.onrender.com").replace(/\/+$/, ""),
   CONTACT_EMAIL: env.VITE_CONTACT_EMAIL || "civicsense.ng@gmail.com",
   PRIVACY_EMAIL: env.VITE_PRIVACY_EMAIL || "civicsense.ng@gmail.com",
@@ -23,8 +24,8 @@ export const CONFIG = {
   WHATSAPP: {
     e164: env.VITE_WHATSAPP_NUMBER || "",
     display: env.VITE_WHATSAPP_NUMBER || "",
-    joinLink: `https://wa.me/${(env.VITE_WHATSAPP_NUMBER || "").replace(/\D/g, "")}?text=${encodeURIComponent("Hi CivicSense")}`,
-    chatLink: `https://wa.me/${(env.VITE_WHATSAPP_NUMBER || "").replace(/\D/g, "")}?text=${encodeURIComponent("Hi CivicSense")}`,
+    joinLink: plainWhatsappLink,
+    chatLink: plainWhatsappLink,
   },
   SOCIAL: {
     twitter: env.VITE_TWITTER_URL || "https://twitter.com/civicsenseng",

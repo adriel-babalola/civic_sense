@@ -7,6 +7,7 @@
     "start": "node server.js",
     "test": "node test/testFeatures.js && node --test test/testMetaWhatsapp.js test/testPipeline.js 2>/dev/null || node test/testKratos.js",
     "test:features": "node test/testFeatures.js",
+    "test:pu": "node test/testPuLookupFlow.js",
     "test:e2e": "node test/testMapE2E.mjs",
     "backfill:civic": "node scripts/backfill-civic.js",
     "test:router": "node test/testLlmRouter.js",

@@ -38,9 +38,11 @@ import {
   verifySignature,
   extractMessage as extractMetaMessage,
   sendTextMessage as sendMetaTextMessage,
+  sendWhatsappReply,
   markReadAndTyping,
   downloadMedia as downloadMetaMedia,
 } from "./services/metaWhatsapp.js";
+import { handleWhatsappPreRoute } from "./services/puLookupFlow.js";
 import { routeMessage } from "./services/messageRouter.js";
 import { NEWS_SOURCES } from "./services/newsSources.js";
 import { detectStates, NIGERIAN_STATES } from "./services/geo.js";
@@ -332,6 +334,18 @@ app.post("/webhook/meta", (req, res) => {
   setImmediate(async () => {
     const startedAt = Date.now();
     try {
+      // CivicSense x EiE Nigeria pre-router gate: handle menu actions and PU/ballot lookups
+      // before calling routeMessage(), keeping lookups out of FactCheck storage.
+      const preRouted = await handleWhatsappPreRoute(message);
+      if (preRouted.handled) {
+        firstMessageUsers.add(message.from);
+        await sendWhatsappReply(message.from, preRouted.reply, {
+          replyToMessageId: message.messageId,
+        });
+        console.log(`[Meta] Menu/PU reply sent to ${message.from} in ${Date.now() - startedAt}ms`);
+        return;
+      }
+
       const isFirst = !firstMessageUsers.has(message.from);
       firstMessageUsers.add(message.from);
       const state = promptStates.get(message.from) || { lastIntent: null, recent: [] };

@@ -8,6 +8,25 @@ const META_TIMEOUT_MS = Number(process.env.META_TIMEOUT_MS) || 15000;
 const MAX_BYTES = (Number(process.env.META_MEDIA_MAX_MB) || 5) * 1024 * 1024;
 const keepAliveAgent = new https.Agent({ keepAlive: true, maxSockets: 25 });
 
+/**
+ * Safely clip a string by Unicode codepoint count so Meta's strict interactive
+ * limits (20-char button, 24-char list title, 72-char list description, 1024-char body)
+ * are never exceeded.
+ */
+export function clipMetaText(value, maxChars, { singleLine = false, ellipsis = true } = {}) {
+  let clean = String(value ?? "");
+  if (singleLine) {
+    clean = clean.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ");
+  }
+  clean = clean.trim();
+  const chars = Array.from(clean);
+  if (chars.length <= maxChars) return clean;
+  if (!ellipsis || maxChars <= 3) {
+    return chars.slice(0, maxChars).join("").trimEnd();
+  }
+  return `${chars.slice(0, maxChars - 1).join("").trimEnd()}…`;
+}
+
 export function handleVerification(req) {
   const expected = process.env.META_WEBHOOK_VERIFY_TOKEN;
   if (!expected) return null;
@@ -42,6 +61,45 @@ export function extractMessage(update) {
         const from = message?.from || value.contacts?.[0]?.wa_id || null;
         if (!from) continue;
         const type = message?.type;
+
+        if (type === "interactive") {
+          const inter = message?.interactive || {};
+          if (inter.type === "button_reply") {
+            return {
+              from,
+              type,
+              text: String(inter.button_reply?.title || "").trim(),
+              actionId: String(inter.button_reply?.id || "").trim(),
+              imageId: null,
+              caption: "",
+              messageId: message?.id || "",
+            };
+          }
+          if (inter.type === "list_reply") {
+            return {
+              from,
+              type,
+              text: String(inter.list_reply?.title || "").trim(),
+              actionId: String(inter.list_reply?.id || "").trim(),
+              imageId: null,
+              caption: "",
+              messageId: message?.id || "",
+            };
+          }
+        }
+
+        if (type === "button") {
+          return {
+            from,
+            type,
+            text: String(message?.button?.text || "").trim(),
+            actionId: String(message?.button?.payload || "").trim(),
+            imageId: null,
+            caption: "",
+            messageId: message?.id || "",
+          };
+        }
+
         return {
           from,
           type,
@@ -63,6 +121,112 @@ export function buildTextPayload(to, body, { replyToMessageId } = {}) {
     to,
     type: "text",
     text: { body, preview_url: false },
+    ...(replyToMessageId ? { context: { message_id: replyToMessageId } } : {}),
+  };
+}
+
+export function buildButtonPayload(
+  to,
+  { header, body, footer, buttons = [] },
+  { replyToMessageId } = {}
+) {
+  if (!Array.isArray(buttons) || buttons.length === 0 || buttons.length > 3) {
+    throw new Error("WhatsApp reply-button messages require between 1 and 3 buttons");
+  }
+
+  const interactive = {
+    type: "button",
+    body: { text: clipMetaText(body, 1024) },
+    action: {
+      buttons: buttons.map((btn) => ({
+        type: "reply",
+        reply: {
+          id: clipMetaText(btn.id, 256, { singleLine: true, ellipsis: false }),
+          title: clipMetaText(btn.title, 20, { singleLine: true }),
+        },
+      })),
+    },
+  };
+
+  if (header) {
+    interactive.header = {
+      type: "text",
+      text: clipMetaText(header, 60, { singleLine: true }),
+    };
+  }
+  if (footer) {
+    interactive.footer = {
+      text: clipMetaText(footer, 60, { singleLine: true }),
+    };
+  }
+
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "interactive",
+    interactive,
+    ...(replyToMessageId ? { context: { message_id: replyToMessageId } } : {}),
+  };
+}
+
+export function buildListPayload(
+  to,
+  {
+    header,
+    body,
+    footer,
+    buttonText = "Choose option",
+    sectionTitle = "Options",
+    rows = [],
+  },
+  { replyToMessageId } = {}
+) {
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 10) {
+    throw new Error("WhatsApp interactive lists require between 1 and 10 rows");
+  }
+
+  const interactive = {
+    type: "list",
+    body: { text: clipMetaText(body, 1024) },
+    action: {
+      button: clipMetaText(buttonText, 20, { singleLine: true }),
+      sections: [
+        {
+          title: clipMetaText(sectionTitle, 24, { singleLine: true }),
+          rows: rows.map((row) => {
+            const built = {
+              id: clipMetaText(row.id, 200, { singleLine: true, ellipsis: false }),
+              title: clipMetaText(row.title, 24, { singleLine: true }),
+            };
+            if (row.description) {
+              built.description = clipMetaText(row.description, 72, { singleLine: true });
+            }
+            return built;
+          }),
+        },
+      ],
+    },
+  };
+
+  if (header) {
+    interactive.header = {
+      type: "text",
+      text: clipMetaText(header, 60, { singleLine: true }),
+    };
+  }
+  if (footer) {
+    interactive.footer = {
+      text: clipMetaText(footer, 60, { singleLine: true }),
+    };
+  }
+
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "interactive",
+    interactive,
     ...(replyToMessageId ? { context: { message_id: replyToMessageId } } : {}),
   };
 }
@@ -109,7 +273,7 @@ export async function markReadAndTyping(messageId) {
   }
 }
 
-export async function sendTextMessage(to, body, options = {}) {
+async function postWhatsappPayload(to, buildFn, previewLabel, options = {}) {
   const token = process.env.META_WHATSAPP_TOKEN;
   const phoneNumberId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
   if (!token) throw new Error("META_WHATSAPP_TOKEN is not set");
@@ -123,18 +287,20 @@ export async function sendTextMessage(to, body, options = {}) {
     httpsAgent: keepAliveAgent,
   };
 
-  // Log outgoing message for debugging
-  console.log(`[Meta] Sending to=${to} body="${body ? body.substring(0, 100) : "EMPTY"}${body && body.length > 100 ? "..." : ""}"`);
+  const shortPreview = previewLabel
+    ? `${previewLabel.substring(0, 100)}${previewLabel.length > 100 ? "..." : ""}`
+    : "EMPTY";
+  console.log(`[Meta] Sending to=${to} body="${shortPreview}"`);
 
   try {
-    const response = await axios.post(url, buildTextPayload(to, body, { replyToMessageId }), config);
+    const response = await axios.post(url, buildFn({ replyToMessageId }), config);
     console.log(`[Meta] Send OK to=${to}`);
     return response.data;
   } catch (err) {
     // If Meta rejects the quote context (e.g. deleted/expired message_id), retry once without context
     if (replyToMessageId && err.response?.status === 400) {
       try {
-        const retryResponse = await axios.post(url, buildTextPayload(to, body), config);
+        const retryResponse = await axios.post(url, buildFn({}), config);
         console.log(`[Meta] Send OK (without quote context) to=${to}`);
         return retryResponse.data;
       } catch (retryErr) {
@@ -142,7 +308,6 @@ export async function sendTextMessage(to, body, options = {}) {
       }
     }
 
-    // Capture Meta's full error response for debugging
     const metaError = err.response?.data || {};
     const status = err.response?.status || "no-response";
     console.error(`[Meta] Send FAILED status=${status} to=${to}`);
@@ -152,9 +317,49 @@ export async function sendTextMessage(to, body, options = {}) {
       console.error(`[Meta] Error code: ${err.response.data.error.code || "unknown"}`);
       console.error(`[Meta] Error type: ${err.response.data.error.type || "unknown"}`);
     }
-    // Re-throw so caller can handle it
     throw err;
   }
+}
+
+export async function sendTextMessage(to, body, options = {}) {
+  return postWhatsappPayload(
+    to,
+    (ctx) => buildTextPayload(to, body, ctx),
+    body,
+    options
+  );
+}
+
+export async function sendButtonMessage(to, spec, options = {}) {
+  return postWhatsappPayload(
+    to,
+    (ctx) => buildButtonPayload(to, spec, ctx),
+    `[Buttons] ${spec?.body || ""}`,
+    options
+  );
+}
+
+export async function sendListMessage(to, spec, options = {}) {
+  return postWhatsappPayload(
+    to,
+    (ctx) => buildListPayload(to, spec, ctx),
+    `[List:${spec?.rows?.length || 0}] ${spec?.body || ""}`,
+    options
+  );
+}
+
+export async function sendWhatsappReply(to, reply, options = {}) {
+  if (!reply) return null;
+  if (typeof reply === "string") {
+    return sendTextMessage(to, reply, options);
+  }
+  if (reply.kind === "buttons") {
+    return sendButtonMessage(to, reply, options);
+  }
+  if (reply.kind === "list") {
+    return sendListMessage(to, reply, options);
+  }
+  return sendTextMessage(to, reply.body || "", options);
 }
 
 export async function downloadMedia(mediaId) {

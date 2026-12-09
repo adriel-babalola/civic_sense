@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import mongoose from "mongoose";
 import { detectStates, articleText } from "./geo.js";
 
@@ -192,6 +193,36 @@ const calendarSubscriberSchema = new mongoose.Schema(
 );
 const CalendarSubscriber = mongoose.model("CalendarSubscriber", calendarSubscriberSchema);
 
+const LOOKUP_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const lookupSessionSchema = new mongoose.Schema(
+  {
+    senderHash: { type: String, required: true, unique: true, index: true },
+    step: { type: String, default: "idle" },
+    goal: { type: String, default: "find_pu" },
+    officeFilter: { type: String, default: null },
+    originalRequest: { type: String, default: "" },
+    selections: {
+      stateId: { type: String, default: "" },
+      stateName: { type: String, default: "" },
+      lgaId: { type: String, default: "" },
+      lgaName: { type: String, default: "" },
+      wardId: { type: String, default: "" },
+      wardName: { type: String, default: "" },
+      puCode: { type: String, default: "" },
+      puName: { type: String, default: "" },
+    },
+    page: { type: Number, default: 0 },
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + LOOKUP_SESSION_TTL_MS),
+    },
+  },
+  { timestamps: true, autoIndex: true }
+);
+lookupSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+const LookupSession = mongoose.model("LookupSession", lookupSessionSchema);
+const memoryLookupSessions = new Map();
+
 export async function connectDB() {
   if (mongoose.connection.readyState === 1) return true;
   if (!process.env.MONGODB_URI) {
@@ -217,6 +248,7 @@ export async function connectDB() {
           AdminUser.init(),
           ProfileSuggestion.init(),
           CalendarSubscriber.init(),
+          LookupSession.init(),
         ]);
         console.log("[DB] MongoDB connected");
         return true;
@@ -701,7 +733,7 @@ export async function getAdminStats(scraperStats = null) {
   }
 }
 
-export { Article, Report, FactCheck, AdminUser, ProfileSuggestion, CalendarSubscriber };
+export { Article, Report, FactCheck, AdminUser, ProfileSuggestion, CalendarSubscriber, LookupSession };
 
 export async function saveFeedback({ message, email, rating, page }) {
   if (!isDbConnected()) return null;
@@ -744,4 +776,136 @@ export async function getCalendarSubscribersCount() {
   await connectDB();
   if (!isDbConnected()) return 0;
   return CalendarSubscriber.countDocuments();
+}
+
+export function hashWhatsappSender(from) {
+  const digits = String(from || "").replace(/\D/g, "") || String(from || "").trim();
+  if (!digits) return "";
+  return crypto.createHash("sha256").update(digits).digest("hex");
+}
+
+export async function getLookupSession(from) {
+  const senderHash = hashWhatsappSender(from);
+  if (!senderHash) return null;
+
+  const mem = memoryLookupSessions.get(senderHash);
+  if (mem) {
+    if (mem.expiresAt && new Date(mem.expiresAt).getTime() <= Date.now()) {
+      memoryLookupSessions.delete(senderHash);
+    } else {
+      return mem;
+    }
+  }
+
+  if (!isDbConnected() && !process.env.MONGODB_URI) return null;
+  try {
+    if (!isDbConnected()) await connectDB();
+    if (!isDbConnected()) return null;
+    const doc = await LookupSession.findOne({ senderHash }).lean();
+    if (!doc) return null;
+    if (doc.expiresAt && new Date(doc.expiresAt).getTime() <= Date.now()) {
+      void LookupSession.deleteOne({ senderHash }).catch(() => {});
+      return null;
+    }
+    memoryLookupSessions.set(senderHash, doc);
+    return doc;
+  } catch (err) {
+    console.error(`LookupSession read error: ${err.message}`);
+    return null;
+  }
+}
+
+export async function upsertLookupSession(from, patch = {}) {
+  const senderHash = hashWhatsappSender(from);
+  if (!senderHash) return null;
+
+  const existing = (await getLookupSession(from)) || {
+    senderHash,
+    step: "idle",
+    goal: "find_pu",
+    officeFilter: null,
+    originalRequest: "",
+    selections: {
+      stateId: "",
+      stateName: "",
+      lgaId: "",
+      lgaName: "",
+      wardId: "",
+      wardName: "",
+      puCode: "",
+      puName: "",
+    },
+    page: 0,
+  };
+
+  const nextSelections =
+    patch.selections === null
+      ? {
+          stateId: "",
+          stateName: "",
+          lgaId: "",
+          lgaName: "",
+          wardId: "",
+          wardName: "",
+          puCode: "",
+          puName: "",
+        }
+      : {
+          ...(existing.selections || {}),
+          ...(patch.selections || {}),
+        };
+
+  const next = {
+    senderHash,
+    step: patch.step !== undefined ? patch.step : existing.step,
+    goal: patch.goal !== undefined ? patch.goal : existing.goal,
+    officeFilter: patch.officeFilter !== undefined ? patch.officeFilter : existing.officeFilter,
+    originalRequest:
+      patch.originalRequest !== undefined
+        ? String(patch.originalRequest || "").slice(0, 300)
+        : existing.originalRequest,
+    selections: nextSelections,
+    page: patch.page !== undefined ? Number(patch.page) || 0 : existing.page || 0,
+    expiresAt: new Date(Date.now() + LOOKUP_SESSION_TTL_MS),
+  };
+
+  memoryLookupSessions.set(senderHash, next);
+  if (memoryLookupSessions.size > 5000) {
+    const oldestKey = memoryLookupSessions.keys().next().value;
+    if (oldestKey) memoryLookupSessions.delete(oldestKey);
+  }
+
+  if (isDbConnected() || process.env.MONGODB_URI) {
+    void (async () => {
+      try {
+        if (!isDbConnected()) await connectDB();
+        if (!isDbConnected()) return;
+        await LookupSession.findOneAndUpdate(
+          { senderHash },
+          { $set: next },
+          { upsert: true, new: true }
+        );
+      } catch (err) {
+        console.error(`LookupSession save error: ${err.message}`);
+      }
+    })();
+  }
+
+  return next;
+}
+
+export async function clearLookupSession(from) {
+  const senderHash = hashWhatsappSender(from);
+  if (!senderHash) return;
+  memoryLookupSessions.delete(senderHash);
+  if (isDbConnected() || process.env.MONGODB_URI) {
+    void (async () => {
+      try {
+        if (!isDbConnected()) return;
+        await LookupSession.deleteOne({ senderHash });
+      } catch (err) {
+        console.error(`LookupSession delete error: ${err.message}`);
+      }
+    })();
+  }
 }

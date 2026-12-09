@@ -635,6 +635,9 @@ describe("hero slider", () => {
     expect(
       screen.getByRole("link", { name: /try on whatsapp/i }),
     ).toHaveAttribute("href", expect.stringContaining("wa.me"));
+    expect(CONFIG.WHATSAPP_LINK).not.toContain("?text=");
+    expect(CONFIG.WHATSAPP.joinLink).not.toContain("?text=");
+    expect(CONFIG.WHATSAPP.chatLink).not.toContain("?text=");
 
     // Four elements and nothing more. An eyebrow or a second button is the
     // regression this test exists to catch.
