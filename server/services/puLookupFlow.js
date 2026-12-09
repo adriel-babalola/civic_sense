@@ -121,8 +121,10 @@ export function isCheckClaimExit(text, actionId = "") {
 export function detectOfficeInText(text) {
   const s = normalizeTriggerText(text).toLowerCase();
   if (!s) return null;
+  if (/\bvice[\s-]*presiden/.test(s)) return "vice_president";
+  if (/\bdeputy[\s-]*governor/.test(s)) return "deputy_governor";
   if (/\b(senate|senator|senatorial)\b/.test(s)) return "senate";
-  if (/\b(house of rep|reps\b|federal rep|house of representatives)\b/.test(s)) return "house_of_reps";
+  if (/\b(house of rep|reps\b|federal rep|representatives?)/.test(s)) return "house_of_reps";
   if (/\b(governor|governorship|gubernatorial)\b/.test(s)) return "governor";
   if (/\b(state assembly|house of assembly|state house)\b/.test(s)) return "state_assembly";
   if (/\b(president|presidential|presidency)\b/.test(s)) return "president";
@@ -252,7 +254,9 @@ function formatOfficeCandidatesReply(unit, office, ballot, fallbackSelections = 
     ``,
   ];
 
-  const maxToShow = 20;
+  // Full list goes in a plain text message (4096-char limit) because Meta clips
+  // interactive button bodies at 1024 chars — 18 presidential candidates would be cut off.
+  const maxToShow = 25;
   const shown = office.candidates.slice(0, maxToShow);
   for (const cand of shown) {
     const link = cand.profileUrl || unit.url;
@@ -262,6 +266,10 @@ function formatOfficeCandidatesReply(unit, office, ballot, fallbackSelections = 
     lines.push(
       `\n_Showing ${maxToShow} of ${office.candidates.length} candidates. View full ballot: ${unit.url}_`
     );
+  }
+  let fullList = lines.join("\n");
+  if (fullList.length > 4000) {
+    fullList = `${fullList.slice(0, 3900).trimEnd()}\n\n_List shortened. View full ballot: ${unit.url}_`;
   }
 
   const hasOtherOffices = (ballot?.offices?.length || 0) > 1;
@@ -273,9 +281,11 @@ function formatOfficeCandidatesReply(unit, office, ballot, fallbackSelections = 
     { id: "menu:claim", title: "Check a claim" },
   ];
 
+  const count = office.candidates.length;
   return {
     kind: "buttons",
-    body: lines.join("\n"),
+    preText: fullList,
+    body: `${count} ${office.label} candidate${count === 1 ? "" : "s"} for ${unit.name} (${unit.code}). What next?`,
     buttons,
   };
 }

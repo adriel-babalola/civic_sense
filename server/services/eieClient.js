@@ -70,13 +70,16 @@ function assertSafePuCode(code) {
 
 export function classifyOfficeKey(label = "") {
   const s = String(label || "").toLowerCase();
-  if (/\b(presiden|presidency)\b/.test(s)) return "president";
-  if (/\b(senat)\b/.test(s)) return "senate";
-  if (/\b(house of rep|federal rep|reps|representative|hor)\b/.test(s)) return "house_of_reps";
-  if (/\b(governor|gubernatorial)\b/.test(s)) return "governor";
-  if (/\b(state.*assembly|house of assembly|hoa)\b/.test(s)) return "state_assembly";
-  if (/\b(chair|mayor)\b/.test(s)) return "chairmanship";
-  if (/\b(council)\b/.test(s)) return "councillorship";
+  // Order matters: deputies/vices must be checked before their principals.
+  if (/\bvice[\s_-]*presiden/.test(s)) return "vice_president";
+  if (/\bdeputy[\s_-]*governor/.test(s)) return "deputy_governor";
+  if (/\bpresiden/.test(s)) return "president";
+  if (/\bsenat/.test(s)) return "senate";
+  if (/\b(house[\s_-]*of[\s_-]*rep|federal[\s_-]*rep|reps\b|representative|hor\b)/.test(s)) return "house_of_reps";
+  if (/\b(governor|gubernatorial)/.test(s)) return "governor";
+  if (/\b(state.*assembly|house[\s_-]*of[\s_-]*assembly|hoa\b)/.test(s)) return "state_assembly";
+  if (/\b(chair|mayor)/.test(s)) return "chairmanship";
+  if (/\bcouncil/.test(s)) return "councillorship";
   return s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "other";
 }
 
@@ -86,6 +89,8 @@ function humanizeOfficeLabel(rawKey = "") {
   const key = classifyOfficeKey(clean);
   const canonical = {
     president: "President",
+    vice_president: "Vice President",
+    deputy_governor: "Deputy Governor",
     senate: "Senate",
     house_of_reps: "House of Representatives",
     governor: "Governor",

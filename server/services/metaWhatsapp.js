@@ -353,6 +353,13 @@ export async function sendWhatsappReply(to, reply, options = {}) {
   if (typeof reply === "string") {
     return sendTextMessage(to, reply, options);
   }
+  // Long content (e.g. full candidate lists) goes first as plain text (4096-char limit),
+  // then the short interactive message with buttons/list follows.
+  if (reply.preText) {
+    await sendTextMessage(to, reply.preText, options);
+    const { preText, ...rest } = reply;
+    return sendWhatsappReply(to, rest, {});
+  }
   if (reply.kind === "buttons") {
     return sendButtonMessage(to, reply, options);
   }

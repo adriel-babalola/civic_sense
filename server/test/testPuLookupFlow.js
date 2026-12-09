@@ -73,52 +73,60 @@ function makeMockClient({ outage = false } = {}) {
     if (path === "/wards/5763/polling-units") return FIXTURE_PUS;
 
     if (path === "/polling-units/24-01-04-019") {
+      // Exact live EiE Partner API schema verified from /api/v1/partner/polling-units/24-01-04-001
       return {
         code: "24-01-04-019",
         name: "19, KAREEM-BABATUNDE STREET",
-        ward: "AGBOTIKUYO/DOPEMU",
-        lga: "AGEGE",
-        state: "Lagos",
-        url: "https://gotomypu.ng/v1/polling-units/24-01-04-019",
+        ward: { id: "5763", name: "AGBOTIKUYO/DOPEMU" },
+        lga: { id: "506", name: "AGEGE" },
+        state: { id: "25", name: "Lagos" },
+        link: "https://gotomypu.ng/v1/polling-units/24-01-04-019",
         ballot: {
-          President: [
-            {
-              name: "Bola Ahmed Tinubu",
-              party: "APC",
-              profile_url: "https://gotomypu.ng/v1/candidates/bola-ahmed-tinubu",
-            },
-            {
-              name: "Peter Gregory Obi",
-              party: "LP",
-              profile_url: "https://gotomypu.ng/v1/candidates/peter-gregory-obi",
-            },
-          ],
-          Senate: [
-            {
-              name: "Idiagbon Lukman",
-              party: "APC",
-              profile_url: "https://gotomypu.ng/v1/candidates/idiagbon-lukman",
-            },
-            {
-              name: "Adaeze Nwosu",
-              party: "PDP",
-              profile_url: "https://gotomypu.ng/v1/candidates/adaeze-nwosu",
-            },
-          ],
-          "House of Representatives": [
-            {
-              name: "Wale Adeyemi",
-              party: "APC",
-              profile_url: "https://gotomypu.ng/v1/candidates/wale-adeyemi",
-            },
-          ],
-          Governor: [
-            {
-              name: "Babajide Sanwo-Olu",
-              party: "APC",
-              profile_url: "https://gotomypu.ng/v1/candidates/babajide-sanwo-olu",
-            },
-          ],
+          election: { id: "1", name: "2027 General Election", year: 2027 },
+          candidates: {
+            President: [
+              { name: "Asiwaju Tinubu Bola Ahmed", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/asiwaju-tinubu-bola-ahmed" },
+              { name: "Obi Peter Gregory", party: "Nigeria Democratic Congress", profile_url: "https://gotomypu.ng/v1/candidates/obi-peter-gregory" },
+              { name: "Rufai Adekunle Omo-Aje", party: "Action Alliance", profile_url: "https://gotomypu.ng/v1/candidates/rufai-adekunle-omo-aje" },
+              { name: "Abbas-Bin Aliyu", party: "Action Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/abbas-bin-aliyu" },
+              { name: "Yusuf Kabiru", party: "Action Peoples Party", profile_url: "https://gotomypu.ng/v1/candidates/yusuf-kabiru" },
+              { name: "Sowore Omoyele", party: "African Action Congress", profile_url: "https://gotomypu.ng/v1/candidates/sowore-omoyele" },
+              { name: "Atiku Abubakar", party: "African Democratic Congress", profile_url: "https://gotomypu.ng/v1/candidates/atiku-abubakar-1" },
+              { name: "Makinde Oluseyi Abiodun", party: "Allied Peoples Movement", profile_url: "https://gotomypu.ng/v1/candidates/makinde-oluseyi-abiodun" },
+              { name: "Adenuga Sunday Oluwafemi", party: "Boot Party", profile_url: "https://gotomypu.ng/v1/candidates/adenuga-sunday-oluwafemi" },
+              { name: "Adebisi Moses Olusoji", party: "Democratic Leadership Alliance", profile_url: "https://gotomypu.ng/v1/candidates/adebisi-moses-olusoji" },
+              { name: "Okereke Sunday Chibuzo", party: "Labour Party", profile_url: "https://gotomypu.ng/v1/candidates/okereke-sunday-chibuzo" },
+              { name: "Okwori Ada Elizabeth Fredrick", party: "National Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/okwori-ada-elizabeth-fredrick" },
+              { name: "Okereke Nkem Esther", party: "National Rescue Movement", profile_url: "https://gotomypu.ng/v1/candidates/okereke-nkem-esther" },
+              { name: "Onor Sandy Ojang", party: "Peoples Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/onor-sandy-ojang" },
+              { name: "Duke Donald", party: "Peoples Redemption Party", profile_url: "https://gotomypu.ng/v1/candidates/duke-donald" },
+              { name: "Adebayo Adewole Ebenezer", party: "Social Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/adebayo-adewole-ebenezer" },
+              { name: "Agada Peter Ada", party: "Young Progressive Party", profile_url: "https://gotomypu.ng/v1/candidates/agada-peter-ada" },
+              { name: "Nwanyanwu Daniel Daberechuckwu", party: "Zenith Labour Party", profile_url: "https://gotomypu.ng/v1/candidates/nwanyanwu-daniel-daberechuckwu" },
+            ],
+            "Vice-President": [
+              { name: "Shettima Kashim", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/shettima-kashim" },
+              { name: "Rabiu Kwankwaso", party: "Nigeria Democratic Congress", profile_url: "https://gotomypu.ng/v1/candidates/rabiu-kwankwaso" },
+            ],
+            Senator: [
+              { name: "Adebule Idiat Oluranti", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/adebule-idiat-oluranti" },
+              { name: "Phillips Adebiyi Abiodun", party: "Peoples Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/phillips-adebiyi-abiodun" },
+            ],
+            "House of Representatives": [
+              { name: "OBASA MUDASHIRU AJAYI", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/obasa-mudashiru-ajayi" },
+              { name: "ODUFOLAKUN OLALEKAN GANIYU", party: "Peoples Democratic Party", profile_url: "https://gotomypu.ng/v1/candidates/odufolakun-olalekan-ganiyu" },
+            ],
+            Governor: [
+              { name: "HAMZAT KADRI OBAFEMI", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/hamzat-kadri-obafemi" },
+              { name: "GBADEBO RHODES VIVOUR", party: "African Democratic Congress", profile_url: "https://gotomypu.ng/v1/candidates/gbadebo-rhodes-vivour" },
+            ],
+            "Deputy Governor": [
+              { name: "JAMES DAMILOLA SONAYON", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/james-damilola-sonayon" },
+            ],
+            "State Assembly": [
+              { name: "ABIOLA OLUWAGBENGA MICHAEL", party: "All Progressives Congress", profile_url: "https://gotomypu.ng/v1/candidates/abiola-oluwagbenga-michael" },
+            ],
+          },
         },
       };
     }
@@ -128,11 +136,11 @@ function makeMockClient({ outage = false } = {}) {
       return {
         code: "24-01-04-001",
         name: "12, OPE-OLU STREET",
-        ward: "AGBOTIKUYO/DOPEMU",
-        lga: "AGEGE",
-        state: "Lagos",
-        url: "https://gotomypu.ng/v1/polling-units/24-01-04-001",
-        ballot: [],
+        ward: { id: "5763", name: "AGBOTIKUYO/DOPEMU" },
+        lga: { id: "506", name: "AGEGE" },
+        state: { id: "25", name: "Lagos" },
+        link: "https://gotomypu.ng/v1/polling-units/24-01-04-001",
+        ballot: { election: { id: "1", name: "2027 General Election", year: 2027 }, candidates: {} },
       };
     }
 
@@ -153,7 +161,11 @@ function makeMockClient({ outage = false } = {}) {
 /** Validate that every generated reply satisfies Meta Cloud API payload limits. */
 function assertValidMetaReply(reply) {
   assert.ok(reply, "Expected reply object");
+  if (reply.preText) {
+    assert.ok(reply.preText.length <= 4096, `preText > 4096 chars: ${reply.preText.length}`);
+  }
   if (reply.kind === "buttons") {
+    assert.ok(reply.body.length <= 1024, `Button body > 1024 chars: ${reply.body.length}`);
     const payload = buildButtonPayload("2348012345678", reply);
     assert.equal(payload.type, "interactive");
     assert.equal(payload.interactive.type, "button");
@@ -347,7 +359,7 @@ async function runTests() {
     await clearLookupSession(senderBrowse);
   });
 
-  await test("Senate-specific ballot question shows Senate candidates directly and reuses the unit", async () => {
+  await test("Senate-specific ballot question matches EiE 'Senator' key, keeps all 7 offices separate, and fits 18 Presidential candidates cleanly", async () => {
     const { client } = makeMockClient();
     const sender = "2348000000005";
 
@@ -358,29 +370,51 @@ async function runTests() {
     assert.equal(q1.handled, true);
     assert.equal(q1.reply.body, CODE_PROMPT_BODY);
 
-    // User sends code -> goes STRAIGHT to Senate candidates without asking which office!
+    // User sends code -> matches EiE's "Senator" key directly without asking which office!
     const q2 = await handleWhatsappPreRoute(
       { from: sender, text: "24-01-04-019" },
       { eieClient: client }
     );
     assert.equal(q2.handled, true);
     assertValidMetaReply(q2.reply);
-    assert.match(q2.reply.body, /\*SENATE — CANDIDATES\*/);
-    assert.match(q2.reply.body, /Idiagbon Lukman/);
-    assert.match(q2.reply.body, /\(APC\)/);
-    assert.match(q2.reply.body, /https:\/\/gotomypu\.ng\/v1\/candidates\/idiagbon-lukman/);
-    assert.doesNotMatch(q2.reply.body, /Babajide Sanwo-Olu/);
+    assert.match(q2.reply.preText, /\*SENATE — CANDIDATES\*/);
+    assert.match(q2.reply.preText, /Adebule Idiat Oluranti/);
+    assert.match(q2.reply.preText, /\(All Progressives Congress\)/);
+    assert.match(q2.reply.preText, /https:\/\/gotomypu\.ng\/v1\/candidates\/adebule-idiat-oluranti/);
+    assert.doesNotMatch(q2.reply.preText, /HAMZAT KADRI OBAFEMI/);
 
-    // Follow-up office question reuses 24-01-04-019 without asking for the PU code again!
+    // Follow-up Governor question reuses 24-01-04-019 and does NOT mix in Deputy Governor
     const q3 = await handleWhatsappPreRoute(
       { from: sender, text: "What about Governor?" },
       { eieClient: client }
     );
     assert.equal(q3.handled, true);
-    assert.match(q3.reply.body, /\*GOVERNOR — CANDIDATES\*/);
-    assert.match(q3.reply.body, /Babajide Sanwo-Olu/);
+    assertValidMetaReply(q3.reply);
+    assert.match(q3.reply.preText, /\*GOVERNOR — CANDIDATES\*/);
+    assert.match(q3.reply.preText, /HAMZAT KADRI OBAFEMI/);
+    assert.doesNotMatch(q3.reply.preText, /JAMES DAMILOLA SONAYON/);
 
-    // Tapping "Other offices" lists all 4 offices on 24-01-04-019
+    // Follow-up House of Representatives question matches EiE's "House of Representatives" key
+    const q3b = await handleWhatsappPreRoute(
+      { from: sender, text: "What about House of Representatives?" },
+      { eieClient: client }
+    );
+    assert.equal(q3b.handled, true);
+    assertValidMetaReply(q3b.reply);
+    assert.match(q3b.reply.preText, /OBASA MUDASHIRU AJAYI/);
+
+    // 18 Presidential candidates all fit uncut inside preText (<4096) with short button prompt (<1024)
+    const qPres = await handleWhatsappPreRoute(
+      { from: sender, actionId: "pu:office:president", text: "President" },
+      { eieClient: client }
+    );
+    assert.equal(qPres.handled, true);
+    assertValidMetaReply(qPres.reply);
+    assert.match(qPres.reply.preText, /Asiwaju Tinubu Bola Ahmed/);
+    assert.match(qPres.reply.preText, /Nwanyanwu Daniel Daberechuckwu/);
+    assert.doesNotMatch(qPres.reply.preText, /Shettima Kashim/);
+
+    // Tapping "Other offices" lists all 7 distinct offices + unit details + change unit (9 rows <= 10)
     const q4 = await handleWhatsappPreRoute(
       { from: sender, actionId: "pu:see_candidates", text: "Other offices" },
       { eieClient: client }
@@ -388,7 +422,18 @@ async function runTests() {
     assert.equal(q4.handled, true);
     assertValidMetaReply(q4.reply);
     assert.equal(q4.reply.kind, "list");
-    assert.ok(q4.reply.rows.some((r) => r.id === "pu:office:president"));
+    const ids = q4.reply.rows.map((r) => r.id);
+    for (const expectedId of [
+      "pu:office:president",
+      "pu:office:vice_president",
+      "pu:office:senate",
+      "pu:office:house_of_reps",
+      "pu:office:governor",
+      "pu:office:deputy_governor",
+      "pu:office:state_assembly",
+    ]) {
+      assert.ok(ids.includes(expectedId), `Missing office row: ${expectedId}`);
+    }
 
     await clearLookupSession(sender);
   });
