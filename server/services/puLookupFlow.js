@@ -99,8 +99,9 @@ export function isWelcomeOrMenuTrigger(text, actionId = "") {
   const clean = normalizeTriggerText(text)
     .toLowerCase()
     .replace(/[!?. ,;:]+$/g, "")
+    .replace(/^\/+/, "")
     .trim();
-  return /^(hi|hello|hey|hi civicsense|hello civicsense|hey civicsense|menu|main menu|start)$/.test(
+  return /^(hi|hello|hey|hi there|hello there|hey there|(hi|hello|hey) civic ?sense|good (morning|afternoon|evening|day)( civic ?sense)?|menu|main menu|help|options|start)$/.test(
     clean
   );
 }
@@ -111,7 +112,7 @@ export function isCheckClaimExit(text, actionId = "") {
     .toLowerCase()
     .replace(/[!?. ,;:]+$/g, "")
     .trim();
-  return /^(check a claim|fact[- ]?check a claim)$/.test(clean);
+  return /^(?:\/(claim|check)|check a claim|fact[- ]?check a claim)$/.test(clean);
 }
 
 /**
@@ -163,11 +164,11 @@ export function detectLookupIntent(text, actionId = "") {
   const lower = clean.toLowerCase().replace(/[!?.]+$/g, "").trim();
   if (!lower) return null;
 
-  // Exact Ice Breaker prompt strings
-  if (lower === "find my polling unit") {
+  // Exact Ice Breaker prompt strings & native WhatsApp `/` commands
+  if (lower === "find my polling unit" || lower === "/pu") {
     return { goal: "find_pu", officeFilter: null };
   }
-  if (lower === "who's on my ballot" || lower === "whos on my ballot") {
+  if (lower === "who's on my ballot" || lower === "whos on my ballot" || lower === "/ballot") {
     return { goal: "ballot", officeFilter: null };
   }
 

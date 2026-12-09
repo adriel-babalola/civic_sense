@@ -183,13 +183,21 @@ async function runTests() {
     console.log(`  [PASS] ${name}`);
   };
 
-  await test("Hi, Hi CivicSense, and Menu return exact welcome message + 3 buttons", async () => {
+  await test("Hi, Hi CivicSense, Hi Civic Sense, greetings, and /menu return welcome + 3 buttons, and slash commands route directly", async () => {
     const { client } = makeMockClient();
     const sender = "2348000000001";
 
-    for (const trigger of ["Hi", "Hi CivicSense", "Menu"]) {
+    for (const trigger of [
+      "Hi",
+      "Hi CivicSense",
+      "Hi Civic Sense",
+      "Good morning",
+      "Help",
+      "Menu",
+      "/menu",
+    ]) {
       const res = await handleWhatsappPreRoute({ from: sender, text: trigger }, { eieClient: client });
-      assert.equal(res.handled, true);
+      assert.equal(res.handled, true, `Expected "${trigger}" to trigger welcome menu`);
       assertValidMetaReply(res.reply);
       assert.equal(res.reply.kind, "buttons");
       assert.equal(res.reply.body, WELCOME_BODY);
@@ -198,6 +206,20 @@ async function runTests() {
         ["Check a claim", "Find my polling unit", "Who’s on my ballot?"]
       );
     }
+
+    // Slash commands /pu, /ballot, /claim
+    const puCmd = await handleWhatsappPreRoute({ from: sender, text: "/pu" }, { eieClient: client });
+    assert.equal(puCmd.handled, true);
+    assert.equal(puCmd.reply.body, CODE_PROMPT_BODY);
+
+    const ballotCmd = await handleWhatsappPreRoute({ from: sender, text: "/ballot" }, { eieClient: client });
+    assert.equal(ballotCmd.handled, true);
+    assert.equal(ballotCmd.reply.body, CODE_PROMPT_BODY);
+
+    const claimCmd = await handleWhatsappPreRoute({ from: sender, text: "/claim" }, { eieClient: client });
+    assert.equal(claimCmd.handled, true);
+    assert.match(claimCmd.reply.body, /Send us a claim/i);
+
     await clearLookupSession(sender);
   });
 

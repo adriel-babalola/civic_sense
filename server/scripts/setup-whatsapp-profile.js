@@ -21,12 +21,20 @@ const profileData = {
   vertical: "GOVERNMENT_AND_PUBLIC_SERVICES",
 };
 
-// First-chat prompts (Ice Breakers) shown before typing or pressing Send
-const iceBreakerPrompts = [
-  "Check a claim",
-  "Find my polling unit",
-  "Who's on my ballot?",
-];
+// First-chat prompts (Ice Breakers) & native `/` composer commands
+const conversationalAutomation = {
+  prompts: [
+    "Check a claim",
+    "Find my polling unit",
+    "Who's on my ballot?",
+  ],
+  commands: [
+    { command_name: "menu", command_description: "Show CivicSense main menu and options" },
+    { command_name: "claim", command_description: "Fact-check a Nigerian civic claim or screenshot" },
+    { command_name: "pu", command_description: "Find a polling unit with EiE GoToMyPU" },
+    { command_name: "ballot", command_description: "See who is on the ballot for a polling unit" },
+  ],
+};
 
 async function syncProfile() {
   console.log(`[Meta] Syncing WhatsApp Business Profile for Phone Number ID: ${phoneNumberId}...`);
@@ -57,11 +65,11 @@ async function syncProfile() {
     process.exit(1);
   }
 
-  console.log(`\n[Meta] Configuring 3 first-chat Ice Breaker prompts...`);
+  console.log(`\n[Meta] Configuring 3 first-chat Ice Breaker prompts and 4 '/' menu commands...`);
   try {
     const iceRes = await axios.post(
       `${GRAPH_URL}/${phoneNumberId}/conversational_automation`,
-      { prompts: iceBreakerPrompts },
+      conversationalAutomation,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -69,10 +77,10 @@ async function syncProfile() {
         },
       }
     );
-    console.log("[Meta] Ice Breakers configured successfully:", iceRes.data);
+    console.log("[Meta] Ice Breakers & Commands configured successfully:", iceRes.data);
   } catch (err) {
     console.warn(
-      "[Meta] Could not set Ice Breakers via API (configure manually in WhatsApp Manager -> Phone Numbers -> Settings -> Automations -> Ice Breakers):",
+      "[Meta] Could not set Ice Breakers/Commands via API (configure manually in WhatsApp Manager -> Phone Numbers -> Settings -> Automations):",
       err.response?.data || err.message
     );
   }
