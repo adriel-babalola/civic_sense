@@ -10,7 +10,8 @@ import {
   classifyOfficeKey,
 } from "./eieClient.js";
 
-const PAGE_SIZE = 8; // Leaves room for More + Back inside WhatsApp's 10-row limit
+const INTERACTIVE_MAX_ITEMS = 9; // <= 9 items fit on 1 interactive list page (+ Back = <=10 rows)
+const MAX_WHATSAPP_CHUNK_CHARS = 3800;
 
 export const WELCOME_BODY =
   "Hi, we’re CivicSense. Send us a claim or screenshot to fact-check Nigerian civic news. " +
@@ -362,89 +363,150 @@ function buildBallotOfficesReply(unit, ballot, fallbackSelections = {}, noticePr
   };
 }
 
-function buildPaginatedLocationList({
-  step,
+function buildLocationPicker({
   items,
-  page = 0,
   promptLine,
   buttonText,
   sectionTitle,
   idPrefix,
   backDescription,
+  exampleHint,
   isPollingUnit = false,
 }) {
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(0, page), totalPages - 1);
-  const start = safePage * PAGE_SIZE;
-  const slice = items.slice(start, start + PAGE_SIZE);
-
-  const rows = slice.map((item) => {
-    if (isPollingUnit) {
+  // Small lists (<= 9 items) fit on ONE tap-friendly interactive list page (no "More" needed)
+  if (items.length <= INTERACTIVE_MAX_ITEMS) {
+    const rows = items.map((item) => {
+      if (isPollingUnit) {
+        return {
+          id: `${idPrefix}:${item.code}`,
+          title: item.name,
+          description: `Code: ${item.code} · ${item.name}`,
+        };
+      }
       return {
-        id: `${idPrefix}:${item.code}`,
+        id: `${idPrefix}:${item.id}`,
         title: item.name,
-        description: `Code: ${item.code} · ${item.name}`,
       };
-    }
-    return {
-      id: `${idPrefix}:${item.id}`,
-      title: item.name,
-    };
-  });
-
-  if (safePage + 1 < totalPages) {
-    rows.push({
-      id: "pu:more",
-      title: "More",
-      description: `Show page ${safePage + 2} of ${totalPages}`,
     });
-  }
 
-  rows.push({
-    id: "pu:back",
-    title: "Back",
-    description:
-      safePage > 0 ? `Back to page ${safePage} of ${totalPages}` : backDescription,
-  });
+    rows.push({
+      id: "pu:back",
+      title: "Back",
+      description: backDescription,
+    });
 
-  const pageSuffix = totalPages > 1 ? ` (Page ${safePage + 1} of ${totalPages})` : "";
-  let body = `${promptLine}${pageSuffix}`;
-
-  // For polling units, also list full uncut venue names + codes in the bubble body
-  // so long identical street/school prefixes remain 100% readable before opening the drawer.
-  if (isPollingUnit) {
-    const unitLines = slice.map((u) => `• ${u.name} (${u.code})`).join("\n");
-    body = `${body}\n\n${unitLines}\n\n_Reply Menu anytime to reset._`;
-  }
-
-  return {
-    safePage,
-    reply: {
+    return {
       kind: "list",
-      body,
+      body: promptLine,
       buttonText,
       sectionTitle,
       rows,
-    },
+    };
+  }
+
+  // Larger lists (> 9 items): collapse into ONE full scrollable numbered message
+  // so users never click through multiple "More" pages.
+  const header =
+    `${promptLine}\n` +
+    `Reply with the *number* or *name*` +
+    (isPollingUnit ? ` / *code*` : ``) +
+    (exampleHint ? ` (e.g. *${exampleHint}*):` : `:`);
+
+  const lines = items.map((item, idx) => {
+    const num = item._index ?? idx + 1;
+    return isPollingUnit ? `${num}. ${item.name} (${item.code})` : `${num}. ${item.name}`;
+  });
+  const footer = `_Reply *Back* (${backDescription.toLowerCase()}) or *Menu* to reset._`;
+
+  const fullText = `${header}\n\n${lines.join("\n")}\n\n${footer}`;
+  if (fullText.length <= MAX_WHATSAPP_CHUNK_CHARS) {
+    return {
+      kind: "text",
+      body: fullText,
+    };
+  }
+
+  // Only if an extra-large ward exceeds ~3,800 chars, emit clean sequential text chunks
+  // all at once so the user simply scrolls without any "More" clicks.
+  const chunks = [];
+  let current = `${header}\n`;
+  for (const line of lines) {
+    if (current.length + line.length + 2 > MAX_WHATSAPP_CHUNK_CHARS) {
+      chunks.push(current.trimEnd());
+      current = "";
+    }
+    current += `\n${line}`;
+  }
+  current += `\n\n${footer}`;
+  chunks.push(current.trim());
+
+  return {
+    kind: "text",
+    chunks,
+    body: chunks[0],
   };
 }
 
-async function renderLocationStep(from, session, step, page, client) {
+function matchLocationInput(items, rawInput, { isPollingUnit = false } = {}) {
+  const clean = normalizeTriggerText(rawInput);
+  if (!clean) return { type: "none", matches: [] };
+
+  // 1. Direct 1-based number selection
+  if (/^\d+$/.test(clean)) {
+    const num = Number(clean);
+    if (num >= 1 && num <= items.length) {
+      return { type: "single", item: items[num - 1] };
+    }
+    return { type: "none", matches: [] };
+  }
+
+  const lower = clean.toLowerCase();
+  const normalizedQuery = lower.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+
+  // 2. Exact name or code match
+  const exact = items.find((item) => {
+    const nameLower = String(item.name || "").toLowerCase();
+    const normName = nameLower.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (nameLower === lower || normName === normalizedQuery) return true;
+    if (isPollingUnit && String(item.code || "").toLowerCase() === lower) return true;
+    return false;
+  });
+  if (exact) return { type: "single", item: exact };
+
+  // 3. Partial / substring search (preserving 1-based original index)
+  const matches = [];
+  items.forEach((item, idx) => {
+    const haystack = `${item.name || ""} ${isPollingUnit ? item.code || "" : ""}`.toLowerCase();
+    const normHaystack = haystack.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (haystack.includes(lower) || (normalizedQuery && normHaystack.includes(normalizedQuery))) {
+      matches.push({ ...item, _index: idx + 1 });
+    }
+  });
+
+  if (matches.length === 1) {
+    return { type: "single", item: matches[0] };
+  }
+  if (matches.length > 1) {
+    return { type: "multiple", matches };
+  }
+  return { type: "none", matches: [] };
+}
+
+async function renderLocationStep(from, session, step, client) {
   const sel = session?.selections || {};
 
   if (step === "select_state") {
     const states = await client.getStates();
-    const { safePage, reply } = buildPaginatedLocationList({
-      step,
+    const reply = buildLocationPicker({
       items: states,
-      page,
       promptLine: "Select your *State*:",
       buttonText: "Choose state",
       sectionTitle: "States",
       idPrefix: "pu:state",
       backDescription: "Enter polling unit code instead",
+      exampleHint: "25 or Lagos",
     });
-    await upsertLookupSession(from, { step: "select_state", page: safePage });
+    await upsertLookupSession(from, { step: "select_state", page: 0 });
     return reply;
   }
 
@@ -453,17 +515,16 @@ async function renderLocationStep(from, session, step, page, client) {
     if (!lgas.length) {
       return buildOutageReply(client.webBaseUrl);
     }
-    const { safePage, reply } = buildPaginatedLocationList({
-      step,
+    const reply = buildLocationPicker({
       items: lgas,
-      page,
       promptLine: `Select your *LGA* in *${sel.stateName || "selected state"}*:`,
       buttonText: "Choose LGA",
       sectionTitle: "LGAs",
       idPrefix: "pu:lga",
       backDescription: "Back to states",
+      exampleHint: `1 or ${lgas[0].name}`,
     });
-    await upsertLookupSession(from, { step: "select_lga", page: safePage });
+    await upsertLookupSession(from, { step: "select_lga", page: 0 });
     return reply;
   }
 
@@ -472,17 +533,16 @@ async function renderLocationStep(from, session, step, page, client) {
     if (!wards.length) {
       return buildOutageReply(client.webBaseUrl);
     }
-    const { safePage, reply } = buildPaginatedLocationList({
-      step,
+    const reply = buildLocationPicker({
       items: wards,
-      page,
       promptLine: `Select your *Ward* in *${sel.lgaName || "selected LGA"}* (${sel.stateName || ""}):`,
       buttonText: "Choose ward",
       sectionTitle: "Wards",
       idPrefix: "pu:ward",
       backDescription: "Back to LGAs",
+      exampleHint: `1 or ${wards[0].name}`,
     });
-    await upsertLookupSession(from, { step: "select_ward", page: safePage });
+    await upsertLookupSession(from, { step: "select_ward", page: 0 });
     return reply;
   }
 
@@ -491,18 +551,17 @@ async function renderLocationStep(from, session, step, page, client) {
     if (!units.length) {
       return buildOutageReply(client.webBaseUrl);
     }
-    const { safePage, reply } = buildPaginatedLocationList({
-      step,
+    const reply = buildLocationPicker({
       items: units,
-      page,
       promptLine: `Select your *Polling Unit* in *${sel.wardName || "selected ward"}* (${sel.lgaName || ""}, ${sel.stateName || ""}):`,
       buttonText: "Choose unit",
       sectionTitle: "Polling units",
       idPrefix: "pu:unit",
       backDescription: "Back to wards",
+      exampleHint: `1 or ${units[0].code}`,
       isPollingUnit: true,
     });
-    await upsertLookupSession(from, { step: "select_pu", page: safePage });
+    await upsertLookupSession(from, { step: "select_pu", page: 0 });
     return reply;
   }
 
@@ -629,7 +688,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         });
         return {
           handled: true,
-          reply: await renderLocationStep(from, nextSession, "select_state", 0, client),
+          reply: await renderLocationStep(from, nextSession, "select_state", client),
         };
       }
 
@@ -654,52 +713,24 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         return { handled: true, reply: buildCodePromptReply() };
       }
 
-      if (actionId === "pu:more") {
-        if (!session || !session.step.startsWith("select_")) {
-          return { handled: true, reply: buildCodePromptReply() };
-        }
-        return {
-          handled: true,
-          reply: await renderLocationStep(
-            from,
-            session,
-            session.step,
-            (session.page || 0) + 1,
-            client
-          ),
-        };
-      }
-
       if (actionId === "pu:back") {
         if (!session) return { handled: true, reply: buildWelcomeReply() };
-        if ((session.page || 0) > 0 && session.step.startsWith("select_")) {
-          return {
-            handled: true,
-            reply: await renderLocationStep(
-              from,
-              session,
-              session.step,
-              session.page - 1,
-              client
-            ),
-          };
-        }
         if (session.step === "select_pu") {
           return {
             handled: true,
-            reply: await renderLocationStep(from, session, "select_ward", 0, client),
+            reply: await renderLocationStep(from, session, "select_ward", client),
           };
         }
         if (session.step === "select_ward") {
           return {
             handled: true,
-            reply: await renderLocationStep(from, session, "select_lga", 0, client),
+            reply: await renderLocationStep(from, session, "select_lga", client),
           };
         }
         if (session.step === "select_lga") {
           return {
             handled: true,
-            reply: await renderLocationStep(from, session, "select_state", 0, client),
+            reply: await renderLocationStep(from, session, "select_state", client),
           };
         }
         await upsertLookupSession(from, { step: "awaiting_code", page: 0 });
@@ -726,7 +757,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         });
         return {
           handled: true,
-          reply: await renderLocationStep(from, nextSession, "select_lga", 0, client),
+          reply: await renderLocationStep(from, nextSession, "select_lga", client),
         };
       }
 
@@ -749,7 +780,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         });
         return {
           handled: true,
-          reply: await renderLocationStep(from, nextSession, "select_ward", 0, client),
+          reply: await renderLocationStep(from, nextSession, "select_ward", client),
         };
       }
 
@@ -770,7 +801,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         });
         return {
           handled: true,
-          reply: await renderLocationStep(from, nextSession, "select_pu", 0, client),
+          reply: await renderLocationStep(from, nextSession, "select_pu", client),
         };
       }
 
@@ -947,7 +978,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
       }
     }
 
-    // 8. Active mid-lookup text input (e.g., user typed "more", "back", "browse", or an invalid code format while in `awaiting_code`)
+    // 8. Active mid-lookup text input (typed numbers, names, partial search, "back", "browse", or malformed codes)
     if (session && session.step !== "idle" && session.step !== "resolved") {
       const lower = normalizeTriggerText(text).toLowerCase();
 
@@ -955,20 +986,7 @@ export async function handleWhatsappPreRoute(message, options = {}) {
         const nextSession = await upsertLookupSession(from, { step: "select_state", page: 0 });
         return {
           handled: true,
-          reply: await renderLocationStep(from, nextSession, "select_state", 0, client),
-        };
-      }
-
-      if (/^(more|next)$/.test(lower) && session.step.startsWith("select_")) {
-        return {
-          handled: true,
-          reply: await renderLocationStep(
-            from,
-            session,
-            session.step,
-            (session.page || 0) + 1,
-            client
-          ),
+          reply: await renderLocationStep(from, nextSession, "select_state", client),
         };
       }
 
@@ -993,6 +1011,59 @@ export async function handleWhatsappPreRoute(message, options = {}) {
           await clearLookupSession(from);
           return { handled: false };
         }
+
+        const sel = session.selections || {};
+        const isPollingUnit = session.step === "select_pu";
+        let items = [];
+        let idPrefix = "";
+        if (session.step === "select_state") {
+          items = await client.getStates();
+          idPrefix = "pu:state";
+        } else if (session.step === "select_lga") {
+          items = sel.stateId ? await client.getLgas(sel.stateId) : [];
+          idPrefix = "pu:lga";
+        } else if (session.step === "select_ward") {
+          items = sel.lgaId ? await client.getWards(sel.lgaId) : [];
+          idPrefix = "pu:ward";
+        } else if (session.step === "select_pu") {
+          items = sel.wardId ? await client.getPollingUnits(sel.wardId) : [];
+          idPrefix = "pu:unit";
+        }
+
+        const match = matchLocationInput(items, text, { isPollingUnit });
+        if (match.type === "single") {
+          const pickedKey = isPollingUnit ? match.item.code : match.item.id;
+          return handleWhatsappPreRoute(
+            { ...message, actionId: `${idPrefix}:${pickedKey}`, text: match.item.name },
+            options
+          );
+        }
+
+        if (match.type === "multiple") {
+          const reply = buildLocationPicker({
+            items: match.matches,
+            promptLine: `Matching results for *"${normalizeTriggerText(text)}"*:`,
+            buttonText: "Choose match",
+            sectionTitle: "Matches",
+            idPrefix,
+            backDescription: "Back to previous step",
+            isPollingUnit,
+          });
+          return { handled: true, reply };
+        }
+
+        return {
+          handled: true,
+          reply: {
+            kind: "buttons",
+            body: `No match found for *"${normalizeTriggerText(text)}"*. Reply with a number or name from the list, or tap Back.`,
+            buttons: [
+              { id: "pu:back", title: "Back" },
+              { id: "menu:claim", title: "Check a claim" },
+              { id: "menu:home", title: "Menu" },
+            ],
+          },
+        };
       }
     }
 

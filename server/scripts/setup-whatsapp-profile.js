@@ -78,6 +78,15 @@ async function syncProfile() {
       }
     );
     console.log("[Meta] Ice Breakers & Commands configured successfully:", iceRes.data);
+
+    const verifyRes = await axios.get(
+      `${GRAPH_URL}/${phoneNumberId}?fields=conversational_automation`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    console.log("[Meta] Active conversational_automation on Meta:");
+    console.log(JSON.stringify(verifyRes.data, null, 2));
   } catch (err) {
     console.warn(
       "[Meta] Could not set Ice Breakers/Commands via API (configure manually in WhatsApp Manager -> Phone Numbers -> Settings -> Automations):",

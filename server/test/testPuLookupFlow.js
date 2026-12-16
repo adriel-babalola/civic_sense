@@ -280,7 +280,7 @@ async function runTests() {
     await clearLookupSession(sender);
   });
 
-  await test("direct PU code and full paginated browse (State -> LGA -> Ward -> PU with More & Back) reach the same unit", async () => {
+  await test("direct PU code and single-page browse (State -> LGA -> Ward -> PU with number/search & Back) reach the same unit", async () => {
     const { client, outboundPaths } = makeMockClient();
     const senderDirect = "2348000000003";
     const senderBrowse = "2348000000004";
@@ -300,48 +300,67 @@ async function runTests() {
     assert.match(directRes.reply.body, /https:\/\/gotomypu\.ng\/v1\/polling-units\/24-01-04-019/);
     assert.equal(directRes.reply.buttons[0].title, "See candidates");
 
-    // Path B: Browse flow with More & Back pagination
+    // Path B: Browse flow shows ALL 37 states in ONE single scrollable message (zero "More" pages)
     await handleWhatsappPreRoute(
       { from: senderBrowse, text: "Find my polling unit" },
       { eieClient: client }
     );
-    const stateP1 = await handleWhatsappPreRoute(
+    const statesMsg = await handleWhatsappPreRoute(
       { from: senderBrowse, actionId: "pu:browse", text: "Browse by location" },
       { eieClient: client }
     );
-    assertValidMetaReply(stateP1.reply);
-    assert.equal(stateP1.reply.kind, "list");
+    assertValidMetaReply(statesMsg.reply);
+    assert.equal(statesMsg.reply.kind, "text");
+    assert.match(statesMsg.reply.body, /1\. Abia/);
+    assert.match(statesMsg.reply.body, /25\. Lagos/);
+    assert.match(statesMsg.reply.body, /37\. Zamfara/);
 
-    // Paginate with More 3 times to reach Page 4 where Lagos (25th item, index 24) lives
-    await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-    await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-    const stateP4 = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-    assertValidMetaReply(stateP4.reply);
-    assert.ok(stateP4.reply.rows.some((r) => r.id === "pu:state:25" && r.title === "Lagos"));
-
-    // Test Back -> Page 3, then More -> Page 4
-    const backToP3 = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:back", text: "Back" }, { eieClient: client });
-    assert.match(backToP3.reply.body, /Page 3 of 5/);
-    await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-
-    // Select Lagos -> AGEGE -> AGBOTIKUYO/DOPEMU
-    const lgas = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:state:25", text: "Lagos" }, { eieClient: client });
+    // Reply "25" -> loads Lagos LGAs in 1 single interactive list (5 LGAs <= 9)
+    const lgas = await handleWhatsappPreRoute(
+      { from: senderBrowse, text: "25" },
+      { eieClient: client }
+    );
     assertValidMetaReply(lgas.reply);
+    assert.equal(lgas.reply.kind, "list");
     assert.ok(lgas.reply.rows.some((r) => r.id === "pu:lga:506"));
 
-    const wards = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:lga:506", text: "AGEGE" }, { eieClient: client });
-    assertValidMetaReply(wards.reply);
-    assert.ok(wards.reply.rows.some((r) => r.id === "pu:ward:5763"));
+    // Test Back -> returns cleanly to full 37-state single list, then select "Lagos" by name!
+    const backToStates = await handleWhatsappPreRoute(
+      { from: senderBrowse, text: "Back" },
+      { eieClient: client }
+    );
+    assert.equal(backToStates.reply.kind, "text");
+    assert.match(backToStates.reply.body, /25\. Lagos/);
+    await handleWhatsappPreRoute({ from: senderBrowse, text: "Lagos" }, { eieClient: client });
 
-    const pusP1 = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:ward:5763", text: "AGBOTIKUYO/DOPEMU" }, { eieClient: client });
-    assertValidMetaReply(pusP1.reply);
-    // Page 3 has index 18 (019) and index 19 (072), both sharing "19, KAREEM-BABATUNDE STREET"
-    await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-    const pusP3 = await handleWhatsappPreRoute({ from: senderBrowse, actionId: "pu:more", text: "More" }, { eieClient: client });
-    assertValidMetaReply(pusP3.reply);
-    // Both duplicate-venue units show their distinct PU codes in body and descriptions
-    assert.match(pusP3.reply.body, /19, KAREEM-BABATUNDE STREET \(24-01-04-019\)/);
-    assert.match(pusP3.reply.body, /19, KAREEM-BABATUNDE STREET \(24-01-04-072\)/);
+    // Select AGEGE -> shows ALL 11 wards in ONE scrollable message (no "More" clicks)
+    const wards = await handleWhatsappPreRoute(
+      { from: senderBrowse, actionId: "pu:lga:506", text: "AGEGE" },
+      { eieClient: client }
+    );
+    assertValidMetaReply(wards.reply);
+    assert.equal(wards.reply.kind, "text");
+    assert.match(wards.reply.body, /1\. AGBOTIKUYO\/DOPEMU/);
+    assert.match(wards.reply.body, /11\. TABON TABON\/OKO OBA/);
+
+    // Reply "1" -> shows ALL 20 polling units in ONE scrollable message with both name and code
+    const pusAll = await handleWhatsappPreRoute(
+      { from: senderBrowse, text: "1" },
+      { eieClient: client }
+    );
+    assertValidMetaReply(pusAll.reply);
+    assert.equal(pusAll.reply.kind, "text");
+    assert.match(pusAll.reply.body, /19\. 19, KAREEM-BABATUNDE STREET \(24-01-04-019\)/);
+    assert.match(pusAll.reply.body, /20\. 19, KAREEM-BABATUNDE STREET \(24-01-04-072\)/);
+
+    // Partial search ("Kareem") narrows down to the 2 matching duplicate-venue units
+    const searchMatches = await handleWhatsappPreRoute(
+      { from: senderBrowse, text: "Kareem" },
+      { eieClient: client }
+    );
+    assertValidMetaReply(searchMatches.reply);
+    assert.equal(searchMatches.reply.kind, "list");
+    assert.equal(searchMatches.reply.rows.length, 3); // 2 matches + Back
 
     const browseResolved = await handleWhatsappPreRoute(
       { from: senderBrowse, actionId: "pu:unit:24-01-04-019", text: "19, KAREEM-BABATUNDE..." },

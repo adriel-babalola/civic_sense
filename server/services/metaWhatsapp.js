@@ -353,6 +353,14 @@ export async function sendWhatsappReply(to, reply, options = {}) {
   if (typeof reply === "string") {
     return sendTextMessage(to, reply, options);
   }
+  // Multi-chunk text list (e.g. a ward with 100+ polling units exceeding 3,800 chars)
+  if (Array.isArray(reply.chunks) && reply.chunks.length > 0) {
+    let lastRes = null;
+    for (let i = 0; i < reply.chunks.length; i++) {
+      lastRes = await sendTextMessage(to, reply.chunks[i], i === 0 ? options : {});
+    }
+    return lastRes;
+  }
   // Long content (e.g. full candidate lists) goes first as plain text (4096-char limit),
   // then the short interactive message with buttons/list follows.
   if (reply.preText) {
