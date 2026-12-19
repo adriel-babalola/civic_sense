@@ -5,6 +5,8 @@ import {
   handleVerification,
   verifySignature,
   buildTextPayload,
+  buildButtonPayload,
+  buildListPayload,
   buildReadAndTypingPayload,
 } from "../services/metaWhatsapp.js";
 import {
@@ -127,5 +129,53 @@ const formattedUnverified = formatWhatsAppVerdict({
   sources: [],
 });
 assert.ok(formattedUnverified.includes("Checked across Premium Times, Punch, TheCable, Channels TV & Dubawa"));
+
+// Interactive button_reply & list_reply extraction + payload limits
+const interactivePayload = {
+  entry: [{ changes: [{ value: { messages: [{
+    from: "2348000000000",
+    id: "wamid.btn1",
+    type: "interactive",
+    interactive: {
+      type: "button_reply",
+      button_reply: { id: "menu:pu", title: "Find my polling unit" },
+    },
+  }] } }] }],
+};
+assert.deepEqual(extractMessage(interactivePayload), {
+  from: "2348000000000",
+  type: "interactive",
+  text: "Find my polling unit",
+  actionId: "menu:pu",
+  imageId: null,
+  caption: "",
+  messageId: "wamid.btn1",
+});
+
+const btnOut = buildButtonPayload("2348000000000", {
+  body: "Welcome",
+  buttons: [
+    { id: "menu:claim", title: "Check a claim" },
+    { id: "menu:pu", title: "Find my polling unit" },
+    { id: "menu:ballot", title: "Who’s on my ballot?" },
+  ],
+});
+assert.equal(btnOut.interactive.action.buttons.length, 3);
+assert.equal(btnOut.interactive.action.buttons[1].reply.title, "Find my polling unit");
+
+const listOut = buildListPayload("2348000000000", {
+  body: "Select your polling unit",
+  buttonText: "Choose unit",
+  sectionTitle: "Polling units",
+  rows: [
+    {
+      id: "pu:unit:24-01-04-019",
+      title: "19, KAREEM-BABATUNDE STREET",
+      description: "Code: 24-01-04-019 · 19, KAREEM-BABATUNDE STREET",
+    },
+  ],
+});
+assert.ok(listOut.interactive.action.sections[0].rows[0].title.length <= 24);
+assert.ok(listOut.interactive.action.sections[0].rows[0].description.length <= 72);
 
 console.log("Meta WhatsApp adapter & formatter tests passed.");

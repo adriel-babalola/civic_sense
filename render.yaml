@@ -32,6 +32,10 @@ services:
         value: CivicSense Calendar <calendar@civicsense.fyi>
       - key: SITE_URL
         value: https://civicsense.fyi
+      - key: EIE_API_BASE_URL
+        value: https://gotomypu.ng/api/v1/partner
+      - key: EIE_WEB_BASE_URL
+        value: https://gotomypu.ng/v1
       - key: MONGODB_URI
         sync: false
       - key: META_WHATSAPP_TOKEN
