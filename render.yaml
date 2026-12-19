@@ -2,7 +2,7 @@ services:
   - type: web
     name: civic-sense-bot-server
     runtime: node
-    plan: free
+    plan: starter
     region: frankfurt
     rootDir: server
     buildCommand: npm install
@@ -27,6 +27,8 @@ services:
       - key: TAVILY_API_KEY
         sync: false
       - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_VERIFIED_FROM
         sync: false
       - key: EMAIL_FROM
         value: CivicSense Calendar <calendar@civicsense.fyi>

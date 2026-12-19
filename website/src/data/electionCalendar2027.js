@@ -176,7 +176,7 @@ export const CALENDAR_CATEGORIES = [
 ];
 
 function apiBase() {
-  return CONFIG.API_BASE_URL || "https://civic-sense-8d2m.onrender.com";
+  return CONFIG.API_BASE_URL || "https://civic-sense-bot-server-pb5w.onrender.com";
 }
 
 /**

@@ -169,7 +169,7 @@ async function callModel(messages, maxTokens = 600, options = {}) {
     if (hasImage && p.name !== "openrouter") continue;
 
     const payload = {
-      model: hasImage ? "google/gemini-2.0-flash-lite" : p.model,
+      model: hasImage ? (process.env.IMAGE_LLM_MODEL || "google/gemini-2.0-flash-lite-001") : p.model,
       messages: normalized,
       temperature: 0.1,
       max_tokens: maxTokens,

@@ -9,7 +9,7 @@ export const CONFIG = {
   ABOUT_TAGLINE: "Truth, Awareness, and Civic Sensibility",
   WHATSAPP_NUMBER: env.VITE_WHATSAPP_NUMBER || "",
   WHATSAPP_LINK: plainWhatsappLink,
-  API_BASE_URL: (env.VITE_API_URL || "https://civic-sense-8d2m.onrender.com").replace(/\/+$/, ""),
+  API_BASE_URL: (env.VITE_API_URL || "https://civic-sense-bot-server-pb5w.onrender.com").replace(/\/+$/, ""),
   CONTACT_EMAIL: env.VITE_CONTACT_EMAIL || "civicsense.ng@gmail.com",
   PRIVACY_EMAIL: env.VITE_PRIVACY_EMAIL || "civicsense.ng@gmail.com",
   GITHUB_URL: env.VITE_GITHUB_URL || "https://github.com/adriel-babalola/civic_sense",
