@@ -67,6 +67,16 @@ export function generateIcsCalendar(events = ELECTION_CALENDAR_2027) {
     "X-WR-CALDESC:Official and statutory dates for Nigeria's 2027 General Elections, verified by CivicSense (https://civicsense.fyi).",
     "X-WR-TIMEZONE:Africa/Lagos",
     "X-APPLE-CALENDAR-COLOR:#008751", // Nigerian green
+    "BEGIN:VTIMEZONE",
+    "TZID:Africa/Lagos",
+    "X-LIC-LOCATION:Africa/Lagos",
+    "BEGIN:STANDARD",
+    "TZOFFSETFROM:+0100",
+    "TZOFFSETTO:+0100",
+    "TZNAME:WAT",
+    "DTSTART:19700101T000000",
+    "END:STANDARD",
+    "END:VTIMEZONE",
   ];
 
   for (const event of events) {

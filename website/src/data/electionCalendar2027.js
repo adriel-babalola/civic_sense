@@ -205,12 +205,12 @@ export function getWebcalUrl() {
 
 /** Direct HTTPS download link for the .ics file. */
 export function getIcsDownloadUrl() {
-  return `${apiBase()}/api/calendar/2027.ics`;
+  return `${apiBase()}/api/calendar/2027.ics?download=1`;
 }
 
 /** Subscribe the whole calendar in Google Calendar (web / Android). */
 export function getGoogleCalendarFeedUrl() {
-  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(getIcsDownloadUrl())}`;
+  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(`${apiBase()}/api/calendar/2027.ics`)}`;
 }
 
 /**

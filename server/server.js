@@ -742,8 +742,9 @@ app.get("/api/news/latest", async (req, res) => {
 // 2027 Nigeria Election Calendar routes
 app.get("/api/calendar/2027.ics", (req, res) => {
   const ics = generateIcsCalendar(ELECTION_CALENDAR_2027);
+  const disposition = req.query.download === "1" ? "attachment" : "inline";
   res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-  res.setHeader("Content-Disposition", 'attachment; filename="nigeria-2027-elections.ics"');
+  res.setHeader("Content-Disposition", `${disposition}; filename="nigeria-2027-elections.ics"`);
   res.setHeader("Cache-Control", "public, max-age=3600");
   res.send(ics);
 });

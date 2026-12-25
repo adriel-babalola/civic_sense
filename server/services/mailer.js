@@ -7,7 +7,7 @@ const RESEND_API_URL = "https://api.resend.com/emails";
 /**
  * Generate the responsive HTML email body for 2027 Nigeria Election Calendar.
  */
-function buildCalendarEmailHtml({ siteUrl, calendarUrl, webcalUrl }) {
+export function buildCalendarEmailHtml({ siteUrl, calendarUrl, webcalUrl }) {
   const milestoneRows = ELECTION_CALENDAR_2027.map((m) => `
     <tr style="border-bottom: 1px solid #262626;">
       <td style="padding: 12px 10px; font-weight: 600; color: #10b981; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; white-space: nowrap; font-size: 13px;">
@@ -127,8 +127,10 @@ export async function sendCalendarEmail(toEmail) {
 
   const apiKey = (process.env.RESEND_API_KEY || "").trim();
   const siteUrl = (process.env.SITE_URL || "https://civicsense.fyi").replace(/\/+$/, "");
-  const calendarDownloadUrl = `${siteUrl}/api/calendar/2027.ics`;
-  const webcalUrl = calendarDownloadUrl.replace(/^https?:/, "webcal:");
+  const apiUrl = (process.env.API_URL || "https://civic-sense-bot-server-pb5w.onrender.com").replace(/\/+$/, "");
+  const feedUrl = `${apiUrl}/api/calendar/2027.ics`;
+  const calendarDownloadUrl = `${feedUrl}?download=1`;
+  const webcalUrl = feedUrl.replace(/^https?:/, "webcal:");
 
   const icsContent = generateIcsCalendar(ELECTION_CALENDAR_2027);
   const icsBase64 = Buffer.from(icsContent, "utf-8").toString("base64");
